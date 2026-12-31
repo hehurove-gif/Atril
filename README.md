@@ -31,6 +31,12 @@ Pensado para una sola persona. Comparte libros, avance, marcadores, capítulos p
 
 Si dos dispositivos cambian el mismo libro, gana el cambio más reciente. Cada archivo puede pesar hasta 40 MB. En local, pon `ATRIL_CLAVE="..."` en un archivo `.dev.vars`.
 
+## Segundo plano y notificaciones
+
+Mientras lee, Atril reproduce un audio casi mudo para que el teléfono muestre los controles en las notificaciones y en la pantalla bloqueada: pausa, ±10 segundos y capítulo anterior o siguiente (cuáles se ven depende del teléfono). Al volver a la app, la vista salta a lo que está sonando.
+
+Que la voz siga con la pantalla apagada depende del navegador y del sistema: la voz del navegador no está pensada para eso y algunos teléfonos la cortan. En ese caso, al volver a Atril retoma donde iba.
+
 ## Instalar y usar sin conexión
 
 Atril se puede instalar desde el navegador (“Instalar app” o “Añadir a pantalla de inicio”). Después de la primera visita abre sin internet. Para escuchar sin conexión elige una voz instalada en tu dispositivo: algunas voces del navegador son remotas, necesitan internet y envían el texto a su proveedor.

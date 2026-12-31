@@ -8,6 +8,7 @@ python3 funcion.py      # formatos, archivos rotos, controles y ajustes
 python3 sincronia.py    # dos dispositivos contra un Worker local
 python3 diseno.py       # tamaños de pantalla, claro y oscuro (opcional: carpeta para capturas)
 python3 zoom.py         # pellizco con dos dedos en PDF y texto
+python3 fondo.py        # controles de notificación
 ```
 
 La voz está simulada: estas pruebas no sustituyen escuchar la app en un teléfono.
