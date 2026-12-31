@@ -11,7 +11,7 @@ MIDE = """(()=>{const W=document.documentElement.clientWidth,f=document.querySel
  return {
   scroll:document.documentElement.scrollWidth-W,
   fuera:ver.filter(e=>{const r=e.getBoundingClientRect();return r.right>W+1||r.left<-1}).map(nom),
-  aplastados:ver.filter(e=>e.tagName==='SELECT'&&e.getBoundingClientRect().width<90).map(nom),
+  aplastados:ver.filter(e=>e.tagName==='SELECT'&&!e.closest('.sueno')&&e.getBoundingClientRect().width<90).map(nom),
   chicos:ver.filter(e=>/BUTTON|SELECT/.test(e.tagName)&&Math.min(e.getBoundingClientRect().width,e.getBoundingClientRect().height)<24).map(nom),
   contraste:[...document.querySelectorAll('#estado,.ocr,.libro p,#resta,h1,button,select')].filter(e=>e.checkVisibility()).map(e=>{const a=lum(getComputedStyle(e).color),b=lum(fondo(e));return [nom(e),+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2)]}).filter(x=>x[1]<4.5),
   pie:f.checkVisibility()?Math.round(f.offsetHeight/innerHeight*100):0,
@@ -29,7 +29,7 @@ def correr(fotos=None):
                 pg.on('dialog', lambda d: d.accept('Una nota de marcador bastante larga para probar el ancho'))
                 subir(pg, archivo(largo + '.txt', '# ' + 'Capítulo con nombre muy largo ' * 3 + '\n\n' + 'Frase de prueba. ' * 80),
                       archivo('x' * 90 + '.txt', 'Sin espacios.'))
-                pg.click('text=Sincronizar dispositivos'); pg.click('text=O pega un texto')
+                pg.click('summary:has-text("Sincronizar")'); pg.click('summary:has-text("Pegar texto")')
                 vistas = {'biblioteca': pg.evaluate(MIDE)}
                 if fotos: pg.screenshot(path=f'{fotos}/{esquema}-{w}x{h}-biblio.png')
                 abrir(pg, largo.strip() if largo.strip() in titulos(pg) else largo)

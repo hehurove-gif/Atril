@@ -1,6 +1,6 @@
 // Sincronización entre dispositivos. Comparte las funciones del script principal de index.html.
 const MAX_SUBIDA = 40 * 1024 * 1024;
-const PARTES = ['pos', 'off', 'pct', 'ini', 'caps', 'marc'];
+const PARTES = ['pos', 'off', 'pct', 'ini', 'caps', 'marc', 'fin'];
 const leer = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
 const quitarDato = k => { try { localStorage.removeItem(k) } catch (e) {} };
 const jsonDe = (t, porDefecto) => { try { return JSON.parse(t) ?? porDefecto } catch (e) { return porDefecto } };

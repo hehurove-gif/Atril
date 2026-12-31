@@ -3,7 +3,7 @@ from comun import *
 
 
 def conectar(pg, clave=CLAVE):
-    pg.click('text=Sincronizar dispositivos'); pg.fill('#clave', clave); pg.click('#sincForm button'); pg.wait_for_timeout(1500)
+    pg.click('summary:has-text("Sincronizar")'); pg.fill('#clave', clave); pg.click('#sincForm button'); pg.wait_for_timeout(1500)
 
 
 def sync(pg):
@@ -44,7 +44,7 @@ def correr():
         volver(m)
 
         ca.set_offline(True)
-        a.locator('.libro', has=a.locator('h2:text-is("cambia")')).locator('text=Quitar').click() if 'cambia' in titulos(a) else None
+        a.locator('.libro', has=a.locator('h2:text-is("cambia")')).locator('button.quitar').click() if 'cambia' in titulos(a) else None
         a.wait_for_timeout(500); ca.set_offline(False); sync(a); sync(m)
         revisa('borrado sin conexión se aplica al volver', 'cambia' not in titulos(m), titulos(m))
 
