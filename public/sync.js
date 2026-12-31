@@ -27,7 +27,9 @@ function aplicar(n, e) {
   libro.inicio = e.ini == null ? libro.inicio : +e.ini;
   listarCaps(); listarMarcas(); soltar(false); marcar();
 }
-const ficha = m => ({ portada: m.portada, largo: m.largo, abierto: m.abierto, agregado: m.agregado || 0, tipo: m.tipo });
+const ficha = m => ({ portada: m.portada, largo: m.largo, abierto: m.abierto, agregado: m.agregado || 0, tipo: m.tipo, huella: m.huella });
+// Si "a" es una versión más nueva y con otro contenido que "b".
+const reemplaza = (a, b) => !!a?.huella && a.huella !== b?.huella && (a.agregado || 0) > (b?.agregado || 0);
 const subirLibro = (nombre, meta, estado, extra) =>
   api('libro', { method: 'PUT', body: JSON.stringify({ nombre, meta, estado }), ...extra });
 
@@ -61,6 +63,15 @@ async function vuelta() {
       }
       continue;
     }
+    // El archivo se reemplazó en otro dispositivo: se tira la copia vieja y se volverá a descargar.
+    if (l && reemplaza(r.meta, l)) {
+      locales.delete(r.nombre);
+      if (!r.tieneArchivo) continue; // todavía se está subiendo
+      await db('readwrite', s => s.delete('libro:' + r.nombre));
+      const meta = { ...r.meta, nombre: r.nombre, nube: true };
+      await db('readwrite', s => s.put(meta, 'meta:' + r.nombre));
+      locales.set(r.nombre, meta);
+    }
     if (!l && r.tieneArchivo) await db('readwrite', s => s.put({ ...r.meta, nombre: r.nombre, nube: true }, 'meta:' + r.nombre));
     if (r.estado && r.estado.t > (+leer('t:' + r.nombre) || 0)) aplicar(r.nombre, r.estado);
   }
@@ -68,8 +79,9 @@ async function vuelta() {
   for (const [nombre, l] of locales) {
     const r = remotos.get(nombre), estado = estadoDe(nombre);
     if (r?.borrado && r.borrado >= (l.agregado || 0)) continue;
-    if (!r || r.borrado || estado.t > (r.estado?.t || 0)) await subirLibro(nombre, ficha(l), estado);
-    if (l.nube || r?.tieneArchivo) continue;
+    const nueva = !!r && !r.borrado && reemplaza(l, r.meta);
+    if (nueva || !r || r.borrado || estado.t > (r.estado?.t || 0)) await subirLibro(nombre, ficha(l), estado);
+    if (l.nube || (r?.tieneArchivo && !nueva)) continue;
     const reg = await db('readonly', s => s.get('libro:' + nombre));
     if (!reg) continue;
     const cuerpo = new Blob([reg.tipo === 'texto' ? JSON.stringify(reg) : reg.data]);

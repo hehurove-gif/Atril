@@ -10,6 +10,20 @@ def sync(pg):
     pg.evaluate('sincronizar()'); pg.wait_for_timeout(300)
 
 
+def pdf_pesado(nombre):
+    # Una imagen de ruido no se comprime: el PDF pasa de 40 MB.
+    import os
+    from PIL import Image
+    from reportlab.pdfgen import canvas
+    img = str(TMP / 'ruido.png')
+    Image.frombytes('RGB', (4200, 4200), os.urandom(4200 * 4200 * 3)).save(img)
+    f = TMP / nombre
+    c = canvas.Canvas(str(f), pageCompression=0)
+    c.drawString(72, 750, 'Un libro muy pesado.'); c.drawImage(img, 0, 0, 500, 500); c.save()
+    assert f.stat().st_size > 40 * 1024 * 1024, f.stat().st_size
+    return str(f)
+
+
 def correr():
     with entorno() as b:
         ca, a = pagina(b); cb, m = pagina(b)
@@ -34,7 +48,7 @@ def correr():
         a.wait_for_timeout(500); ca.set_offline(False); sync(a); sync(m)
         revisa('borrado sin conexión se aplica al volver', 'cambia' not in titulos(m), titulos(m))
 
-        grande = archivo('enorme.txt', ('palabra ' * 20 + '.\n\n') * 100000)
+        grande = pdf_pesado('enorme.pdf')
         subir(a, grande); sync(a); a.wait_for_timeout(1500); sync(m)
         revisa('archivo de más de 40 MB: se avisa', '40 MB' in a.inner_text('#sincEstado'), a.inner_text('#sincEstado'))
         revisa('y no aparece roto en el otro', 'enorme' not in titulos(m), titulos(m))

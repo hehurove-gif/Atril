@@ -65,9 +65,19 @@ export class Biblioteca extends DurableObject {
       if (f?.borrado && !(meta?.agregado > f.borrado)) return json({ ok: false });
       const previo = JSON.parse(f?.estado || 'null');
       const nuevo = !previo || (estado?.t || 0) > (previo.t || 0) ? estado : previo;
-      this.sql.exec(`INSERT INTO libros(nombre, meta, estado) VALUES(?, ?, ?)
-        ON CONFLICT(nombre) DO UPDATE SET meta = excluded.meta, estado = excluded.estado, borrado = 0`,
-        nombre, meta ? JSON.stringify(meta) : f?.meta ?? null, JSON.stringify(nuevo ?? null));
+      // La ficha de una versión anterior no pisa a la nueva. Si cambió el contenido, el archivo guardado ya no sirve.
+      const antes = JSON.parse(f?.meta || 'null');
+      const vigente = !meta || (antes && (meta.agregado || 0) < (antes.agregado || 0)) ? antes : meta;
+      const cambio = !!antes && !!vigente?.huella && vigente.huella !== antes.huella;
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec(`INSERT INTO libros(nombre, meta, estado) VALUES(?, ?, ?)
+          ON CONFLICT(nombre) DO UPDATE SET meta = excluded.meta, estado = excluded.estado, borrado = 0`,
+          nombre, JSON.stringify(vigente), JSON.stringify(nuevo ?? null));
+        if (cambio) {
+          this.sql.exec('DELETE FROM trozos WHERE nombre = ?', nombre);
+          this.sql.exec('UPDATE libros SET trozos = 0 WHERE nombre = ?', nombre);
+        }
+      });
       return json({ ok: true });
     }
 

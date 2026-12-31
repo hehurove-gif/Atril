@@ -433,9 +433,15 @@ async function miniatura(pdf){
  try{const pg=await pdf.getPage(1),vp=pg.getViewport({scale:160/pg.getViewport({scale:1}).width}),cv=document.createElement('canvas');
   cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;return cv.toDataURL('image/jpeg',.7)}catch(e){return ''}
 }
+async function huellaDe(l){
+ if(!crypto.subtle)return;
+ const datos=l.tipo==='texto'?new TextEncoder().encode(JSON.stringify(l.frases)):l.data;
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',datos)).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function guardarLibro(l,portada){
+ const huella=await huellaDe(l);
  await db('readwrite',s=>s.put(l,'libro:'+l.nombre));
- await db('readwrite',s=>s.put({nombre:l.nombre,portada,largo:l.frases.reduce((a,t)=>a+t.length,0),abierto:Date.now(),agregado:Date.now(),tipo:l.tipo},'meta:'+l.nombre));
+ await db('readwrite',s=>s.put({nombre:l.nombre,portada,largo:l.frases.reduce((a,t)=>a+t.length,0),abierto:Date.now(),agregado:Date.now(),tipo:l.tipo,huella},'meta:'+l.nombre));
  const b=leerBorrados();delete b[l.nombre];poner('borrados',JSON.stringify(b));window.programarSync?.(500);
 }
 const leerBorrados=()=>{try{return JSON.parse(localStorage.getItem('borrados'))||{}}catch(e){return {}}};
