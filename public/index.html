@@ -60,6 +60,12 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 .pags label{white-space:nowrap;font-size:.85rem}
 #menu{position:absolute;z-index:8;display:flex;gap:.3rem;padding:.3rem;background:var(--bar);border:1px solid var(--dim);border-radius:8px;box-shadow:0 4px 14px #0004}
 #menu button{font-size:.85rem;white-space:nowrap}
+dialog{width:min(30rem,92vw);box-sizing:border-box;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:10px;padding:1rem}
+dialog::backdrop{background:#0007}
+dialog h2{font:600 1.15rem Georgia,serif;margin:0 0 .5rem}
+dialog label{display:block;margin:.35rem 0}
+textarea{display:block;width:100%;box-sizing:border-box;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:6px;padding:.4rem}
+dialog .fila{margin-top:.8rem;justify-content:flex-end}
 </style></head><body>
 <main>
 <h1 id="titulo">Atril</h1>
@@ -79,8 +85,17 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 <button id="adelante" class="redondo" aria-label="Adelantar unos 10 segundos"><svg viewBox="0 0 24 24"><path d="M19.500 8A9 9 0 1 1 12 4h4M13.500 1.5 16 4l-2.500 2.500"/><text x="12" y="16">10</text></svg></button>
 <button id="regresar" aria-label="Volver a la biblioteca" title="Biblioteca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg></button>
 </div>
-<div class="fila"><select id="voz" aria-label="Voz"></select><select id="dormir" aria-label="Temporizador de apagado"><option value="0">Sin apagado</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select><button id="actual" hidden>Ir a lo que suena</button><button id="volver" hidden>Volver</button></div>
+<div class="fila"><select id="voz" aria-label="Voz"></select><select id="dormir" aria-label="Temporizador de apagado"><option value="0">Sin apagado</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select><button id="actual" hidden>Ir a lo que suena</button><button id="volver" hidden>Volver</button><button id="abrirAjustes">Ajustes</button></div>
 </footer>
+<dialog id="ajustes" aria-labelledby="tAjustes"><form method="dialog">
+<h2 id="tAjustes">Ajustes de voz</h2>
+<label><input type="checkbox" id="sinCitas"> No leer citas, como [3] o (Pérez, 2020)</label>
+<label><input type="checkbox" id="sinEnlaces"> No leer direcciones web</label>
+<label><input type="checkbox" id="sinParentesis"> No leer lo que va entre paréntesis</label>
+<label for="pron">Pronunciación: una regla por línea, <code>palabra = cómo se dice</code></label>
+<textarea id="pron" rows="5" placeholder="Nietzsche = Niche&#10;GDG = yi di yi" spellcheck="false"></textarea>
+<div class="fila"><button value="cancelar">Cancelar</button><button value="guardar" class="main">Guardar</button></div>
+</form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
@@ -484,18 +499,50 @@ function marcarPalabra(c){
   m.className='pal';m.textContent=t.slice(c,b);x.replaceChildren(t.slice(0,c),m,t.slice(b));seguir(m);return}
  const r=libro.rects[i].find(r=>c<r[6]);if(!r)return;
  palabra=c;if(sonando)guardarPos(c);
- const [n,x,y,w,h,ini,fi]=r,t=f.slice(ini,fi),a=Math.max(0,c-ini),sig=t.indexOf(' ',a),total=regla.measureText(t).width||1;
+ const [n,x,y,w,h,ini,fi]=r,t=libro.frases[i].slice(ini,fi),a=Math.max(0,c-ini),sig=t.indexOf(' ',a),total=regla.measureText(t).width||1;
  const x0=regla.measureText(t.slice(0,a)).width/total,x1=regla.measureText(t.slice(0,sig<0?t.length:sig)).width/total;
  document.querySelectorAll('.pal').forEach(e=>e.remove());
  seguir(caja(n,x+w*x0,y,w*(x1-x0),h,'pal'));
 }
 // Viñetas y asteriscos no se leen. Se cambian por espacios para no mover las posiciones.
 const VINETAS=/[•◦‣⁃∙·●○▪▫■□◆◇►▶✓✔❖➢*]/g, VINETA_OCR=/(^|\s)[°¢](?=\s+[¿¡\p{Lu}])/gu;
-const hablado=t=>t.replace(VINETAS,' ').replace(VINETA_OCR,m=>' '.repeat(m.length));
+const hablado=t=>omitir(t.replace(VINETAS,' ').replace(VINETA_OCR,m=>' '.repeat(m.length)));
+// Lo omitido se cambia por espacios: solo afecta a la voz y las posiciones no se mueven.
+// Patrones de citas adaptados de OpenReader (MIT, (c) 2025 Richard Roberson), github.com/richardr1126/openreader
+const CITA_NUM=/\[\s*\d+(?:\s*[-–—,;]\s*\d+)*\s*\]/g;
+const AUTOR=String.raw`\p{L}[\p{L}\p{M}'’.&\-\s,]*?[,\s]+(?:1[5-9]|20)\d{2}[a-z]?(?:\s*,\s*(?:pp?\.\s*)?\d+(?:\s*[-–]\s*\d+)?)?`;
+const CITA_AUTOR=new RegExp(String.raw`\(\s*${AUTOR}(?:\s*;\s*${AUTOR})*\s*\)`,'gu');
+const ENLACE=/(?:https?:\/\/|www\.)[^\s)\]]*[^\s)\].,;:!?]/gi;
+let ajustes={sinCitas:false,sinEnlaces:false,sinParentesis:false,pron:''},reglas=null;
+const blanco=m=>' '.repeat(m.length);
+function omitir(t){
+ if(ajustes.sinCitas)t=t.replace(CITA_NUM,blanco).replace(CITA_AUTOR,blanco);
+ if(ajustes.sinEnlaces)t=t.replace(ENLACE,blanco);
+ if(ajustes.sinParentesis)t=t.replace(/\([^()]*\)/g,blanco);
+ return t;
+}
+function compilar(){
+ const m=new Map();
+ for(const l of ajustes.pron.split('\n')){const k=l.indexOf('=');if(k<0)continue;const a=l.slice(0,k).trim(),b=l.slice(k+1).trim();if(a&&b)m.set(a.toLowerCase(),b)}
+ const claves=[...m.keys()].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ reglas=claves.length?{m,re:new RegExp(`(?<![\\p{L}\\p{N}])(?:${claves.join('|')})(?![\\p{L}\\p{N}])`,'giu')}:null;
+}
+// Texto que se manda a la voz y, por cada letra, su posición en la frase original.
+function pronunciar(t){
+ let texto='';const mapa=[];let fin=0;
+ const copiar=hasta=>{for(let k=fin;k<hasta;k++){texto+=t[k];mapa.push(k)}};
+ for(const x of reglas?t.matchAll(reglas.re):[]){
+  const nuevo=reglas.m.get(x[0].toLowerCase());if(nuevo===undefined)continue;
+  copiar(x.index);for(let k=0;k<nuevo.length;k++){texto+=nuevo[k];mapa.push(x.index+Math.min(k,x[0].length-1))}fin=x.index+x[0].length;
+ }
+ copiar(t.length);return {texto,mapa};
+}
+try{Object.assign(ajustes,JSON.parse(localStorage.getItem('ajustes'))||{})}catch(e){}
+compilar();
 function hablar(){
  const mio=++turno;clearInterval(reloj);tts.cancel();marcar();
  const base=desde,largo=libro.frases[i].length-base,vel=+$('vel').value;palabra=base;
- const texto=hablado(libro.frases[i]).slice(base);
+ const {texto,mapa}=pronunciar(hablado(libro.frases[i]).slice(base));
  if(!/[\p{L}\p{N}]/u.test(texto)&&i<libro.frases.length-1){i++;desde=0;return hablar()}
  const u=new SpeechSynthesisUtterance(texto);u.rate=vel;u.lang='es-MX';
  const v=tts.getVoices().find(v=>v.name===$('voz').value);if(v){u.voice=v;u.lang=v.lang}
@@ -503,7 +550,7 @@ function hablar(){
  u.onstart=()=>{if(mio!==turno)return;t0=performance.now();marcarPalabra(base);
   // Algunas voces no avisan qué palabra van diciendo: se estima por tiempo.
   reloj=setInterval(()=>{if(!exacto)marcarPalabra(base+Math.min(largo-1,Math.floor((performance.now()-t0)/1000*cps*vel)))},120)};
- u.onboundary=e=>{if(mio!==turno||e.name==='sentence')return;exacto=true;marcarPalabra(base+e.charIndex)};
+ u.onboundary=e=>{if(mio!==turno||e.name==='sentence')return;exacto=true;marcarPalabra(base+(mapa[e.charIndex]??0))};
  u.onend=()=>{if(mio!==turno)return;clearInterval(reloj);const seg=(performance.now()-t0)/1000;if(t0&&largo>40&&seg>1)cps=largo/seg/vel;if(i<libro.frases.length-1){i++;desde=0;hablar()}else parar()};
  u.onerror=()=>{if(mio!==turno)return;parar();$('estado').textContent='La voz se detuvo. Pulsa Reproducir o elige otra.'};
  window.actual=u;tts.speak(u);
@@ -552,6 +599,13 @@ $('texto').onclick=e=>{
 const guardarMarcas=m=>{poner('marc:'+libro.nombre,JSON.stringify(m.sort((a,b)=>a.i-b.i)));listarMarcas()};
 $('marcar').onclick=()=>{guardarMarcas([...marcadores().filter(x=>x.i!==i),{t:libro.frases[i].slice(0,40),i}]);$('menu').hidden=true;$('estado').textContent='Marcador guardado.'};
 $('marcas').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='quitar')guardarMarcas(marcadores().filter(x=>x.i!==i));else if(v){soltar(false);ir(+v);$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})}};
+$('abrirAjustes').onclick=()=>{for(const k of ['sinCitas','sinEnlaces','sinParentesis'])$(k).checked=ajustes[k];$('pron').value=ajustes.pron;$('ajustes').returnValue='';$('ajustes').showModal()};
+$('ajustes').onclose=()=>{
+ if($('ajustes').returnValue!=='guardar')return;
+ ajustes={sinCitas:$('sinCitas').checked,sinEnlaces:$('sinEnlaces').checked,sinParentesis:$('sinParentesis').checked,pron:$('pron').value};
+ poner('ajustes',JSON.stringify(ajustes));compilar();
+ if(sonando){desde=palabra;hablar()}
+};
 let apagado=null;
 $('dormir').onchange=e=>{clearTimeout(apagado);if(+e.target.value)apagado=setTimeout(()=>{parar();e.target.value='0';$('estado').textContent='Temporizador: lectura en pausa.'},e.target.value*60000)};
 $('inicio').onclick=()=>{soltar(false);ir(libro.inicio);$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})};

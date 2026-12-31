@@ -8,6 +8,8 @@ Atril abre tus libros desde el navegador, analiza su texto y sus capítulos, cre
 
 Los libros guardados permanecen en este navegador mediante almacenamiento local. Un PDF debe tener texto seleccionable. De EPUB, DOCX y HTML se lee solo el texto, sin imágenes. No abre EPUB con DRM ni MOBI/AZW.
 
+En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que la voz omita citas, direcciones web o paréntesis. El texto en pantalla no cambia.
+
 ## OCR gratuito para libros escaneados
 
 Para libros que son solo imágenes, usa [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF), una herramienta gratuita y de código abierto que aplica OCR y conserva el PDF como resultado.
