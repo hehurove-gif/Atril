@@ -43,6 +43,8 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 .velo select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .velo:focus-within,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 #lista{display:grid;gap:.8rem;margin-top:1rem}
+.ocr{margin:.8rem 0 0;color:var(--dim);font-size:.9rem}
+.ocr a{color:var(--ac)}
 .libro{display:flex;gap:.9rem;padding:.8rem;background:var(--bar);border-radius:10px;align-items:flex-start}
 .libro img{width:4.5rem;border-radius:4px;background:#fff}
 .libro h2{font:600 1.05rem Georgia,serif;margin:0;overflow-wrap:anywhere}
@@ -59,7 +61,7 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 <main>
 <h1 id="titulo">Atril</h1>
 <p id="estado" role="status">Elige un PDF con texto seleccionable.</p>
-<section id="biblio"><input type="file" id="archivo" accept="application/pdf"><div id="lista"></div></section>
+<section id="biblio"><input type="file" id="archivo" accept="application/pdf"><p class="ocr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><div id="lista"></div></section>
 <div id="texto"></div>
 <div id="menu" hidden><button id="marcarInicio">El libro empieza aquí</button><button id="marcarCap">Capítulo aquí</button></div>
 </main>
