@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atril</title>
+<meta name="claude:search" content="Lector de libros en PDF en voz alta. Abres un PDF, lo escuchas por capítulos, cambias la velocidad, saltas unos 10 segundos y retomas donde te quedaste.">
+<style>
+:root{--bg:#eef3f1;--fg:#17302b;--dim:#56706a;--mark:#ffe27a;--markfg:#17302b;--bar:#dbe7e3;--ac:#0f6b5c;--acfg:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#102420;--fg:#e3eeea;--dim:#93aea7;--mark:#6b5a12;--markfg:#fff;--bar:#1a342e;--ac:#6fd3bd;--acfg:#06231d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#102420;--fg:#e3eeea;--dim:#93aea7;--mark:#6b5a12;--markfg:#fff;--bar:#1a342e;--ac:#6fd3bd;--acfg:#06231d;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:52rem;margin:auto;padding:1rem 1rem 14rem}
+h1{font:600 1.6rem Georgia,serif;margin:.5rem 0}
+button,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:6px;padding:.5rem .7rem;max-width:100%}
+.main{background:var(--ac);color:var(--acfg);border-color:var(--ac);min-width:7rem}
+#texto{margin-top:1rem}
+.pag{position:relative;margin:0 0 1rem;background:#fff;cursor:pointer}
+.pag canvas{display:block;width:100%;height:100%}
+.hl{position:absolute;background:#ffd500;mix-blend-mode:multiply;opacity:.55;pointer-events:none}
+#aqui{position:absolute;z-index:5;transform:translate(-50%,-120%);white-space:nowrap}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--bar);padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom,0px))}
+footer div{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;margin:.3rem 0}
+#estado{color:var(--dim)}
+</style></head><body>
+<main>
+<h1 id="titulo">Atril</h1>
+<p id="estado">Elige un PDF con texto seleccionable.</p>
+<input type="file" id="archivo" accept="application/pdf">
+<div id="texto"></div>
+</main>
+<footer>
+<div><button id="volver" hidden>Volver a donde estaba</button><select id="cap" aria-label="Capítulo"></select></div>
+<div><button id="atras">−10 s</button><button id="play" class="main">Reproducir</button><button id="adelante">+10 s</button></div>
+<div><label>Velocidad <select id="vel"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label><select id="voz" aria-label="Voz"></select></div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), tts=window.speechSynthesis;
+let libro=null,i=0,cap=0,sonando=false,turno=0,candado=null;
+
+function db(modo,fn){return new Promise((ok,no)=>{const r=indexedDB.open('lector',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('s',modo),q=fn(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}})}
+const guardarPos=()=>{try{localStorage.setItem('pos:'+libro.nombre,i);localStorage.setItem('vel',$('vel').value)}catch(e){}};
+const leerPos=n=>{try{return +localStorage.getItem('pos:'+n)||0}catch(e){return 0}};
+let doc=null,obs=null,desde=0,pila=[];
+
+async function abrir(f){
+ parar();$('estado').textContent='Leyendo el PDF…';
+ try{
+  const data=await f.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:data.slice(0)}).promise;
+  const frases=[],rects=[],dims=[],paginas=[];let buf='',rs=[],caps=[];
+  const cerrar=()=>{const t=buf.replace(/\s+/g,' ').trim();if(t){frases.push(t);rects.push(rs)}buf='';rs=[]};
+  const vistos={},hojas=[];
+  for(let n=0;n<pdf.numPages;n++){
+   const pg=await pdf.getPage(n+1),vp=pg.getViewport({scale:1}),c=await pg.getTextContent();
+   dims.push([vp.width,vp.height]);
+   const lineas=[];let l=null;
+   for(const it of c.items){
+    const m=pdfjsLib.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);
+    if(it.str.trim()){
+     if(!l||Math.abs(m[5]-l.base)>h*.6){l={base:m[5],y:m[5]/vp.height,items:[],t:''};lineas.push(l)}
+     l.items.push({s:it.str,x:m[4],w:it.width,h,top:m[5]-h});
+    }
+    if(l){l.t+=it.str;if(it.hasEOL)l=null}
+   }
+   for(const x of lineas){
+    x.clave=x.t.toLowerCase().replace(/[^\p{L}]/gu,'');
+    x.borde=x.y<.13||x.y>.9;
+    if(x.borde)vistos[x.clave]=(vistos[x.clave]||0)+1;
+   }
+   hojas.push({vp,lineas});
+   $('estado').textContent=`Leyendo página ${n+1} de ${pdf.numPages}…`;
+  }
+  const yaLeido=new Set();
+  hojas.forEach(({vp,lineas},n)=>{
+   paginas.push(frases.length);
+   for(const l of lineas){
+    if(l.borde){
+     if(!l.clave)continue;
+     if(vistos[l.clave]>=3){if(yaLeido.has(l.clave))continue;yaLeido.add(l.clave)}
+    }
+    if(/^\s*(cap[ií]tulo|chapter|parte|pr[oó]logo|ep[ií]logo)\b/i.test(l.t)&&l.t.trim().length<60){cerrar();caps.push({t:l.t.trim(),i:frases.length})}
+    l.items.forEach((it,k)=>{
+     const fin=k===l.items.length-1;
+     let str=fin?it.s.trimEnd():it.s;
+     const guion=fin&&/\p{L}[-‐‑\u00ad]$/u.test(str);
+     if(guion)str=str.slice(0,-1);
+     let off=0;
+     for(const p of str.match(/[^.!?…]*[.!?…]+["»”)]*|[^.!?…]+/g)||[]){
+      buf+=p;
+      rs.push([n,(it.x+it.w*off/it.s.length)/vp.width,it.top/vp.height,it.w*p.length/it.s.length/vp.width,it.h*1.2/vp.height]);
+      off+=p.length;
+      if(/[.!?…]["»”)]*$/.test(p)||(buf.length>220&&!guion&&/[\s,;:]$/.test(p+(fin?' ':''))))cerrar();
+     }
+     if(fin&&!guion&&buf)buf+=' ';
+    });
+   }
+  });
+  cerrar();
+  if(!frases.length){$('estado').textContent='Este PDF no tiene texto. Pásalo primero por OCR.';return}
+  const marcas=await pdf.getOutline().catch(()=>null);
+  if(marcas&&marcas.length){const r=[];for(const m of marcas){try{const d=typeof m.dest=='string'?await pdf.getDestination(m.dest):m.dest;r.push({t:m.title,i:paginas[await pdf.getPageIndex(d[0])]})}catch(e){}}if(r.length)caps=r}
+  if(!caps.length)for(let n=0;n<paginas.length;n+=10)caps.push({t:`Páginas ${n+1} a ${Math.min(n+10,paginas.length)}`,i:paginas[n]});
+  if(caps[0].i>0)caps.unshift({t:'Inicio',i:0});
+  libro={nombre:f.name,data,frases,rects,dims,caps};
+  doc=pdf;montar();
+  db('readwrite',s=>s.put(libro,'libro3')).catch(()=>{$('estado').textContent='Abierto, pero no se pudo guardar en este navegador.'});
+ }catch(e){$('estado').textContent='No se pudo abrir el PDF. Prueba con otro archivo.'}
+}
+function montar(){
+ $('titulo').textContent=libro.nombre.replace(/\.pdf$/i,'');$('estado').textContent='Haz clic en una palabra para leer desde ahí.';
+ $('cap').replaceChildren(...libro.caps.map((c,k)=>new Option(c.t,k)));
+ obs?.disconnect();desde=0;pila=[];$('volver').hidden=true;
+ obs=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?pintar(e.target):e.target.querySelector('canvas')?.remove()),{rootMargin:'800px'});
+ $('texto').replaceChildren(...libro.dims.map(([w,h],n)=>{const d=document.createElement('div');d.className='pag';d.dataset.n=n;d.style.aspectRatio=w+'/'+h;return d}));
+ [...$('texto').children].forEach(d=>obs.observe(d));
+ i=Math.min(leerPos(libro.nombre),libro.frases.length-1);marcar();
+}
+async function pintar(d){
+ if(d.querySelector('canvas'))return;
+ const cv=document.createElement('canvas');d.prepend(cv);
+ const pg=await doc.getPage(+d.dataset.n+1),vp=pg.getViewport({scale:Math.min(2,(d.clientWidth*devicePixelRatio)/libro.dims[d.dataset.n][0])});
+ cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+}
+function marcar(){
+ let k=0;libro.caps.forEach((c,n)=>{if(c.i<=i)k=n});$('cap').value=k;
+ document.querySelectorAll('.hl').forEach(e=>e.remove());
+ let primero;
+ for(const [n,x,y,w,h] of libro.rects[i]){const e=document.createElement('div');e.className='hl';Object.assign(e.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});$('texto').children[n].append(e);primero||=e}
+ primero?.scrollIntoView({block:'center'});
+ guardarPos();
+}
+function hablar(){
+ const mio=++turno;tts.cancel();marcar();
+ const u=new SpeechSynthesisUtterance(libro.frases[i].slice(desde));u.rate=+$('vel').value;u.lang='es-MX';
+ const v=tts.getVoices().find(v=>v.name===$('voz').value);if(v){u.voice=v;u.lang=v.lang}
+ u.onend=()=>{if(mio!==turno)return;if(i<libro.frases.length-1){i++;desde=0;hablar()}else parar()};
+ window.actual=u;tts.speak(u);
+}
+async function tocar(){if(!libro||!tts)return;sonando=true;$('play').textContent='Pausar';hablar();try{candado=await navigator.wakeLock.request('screen')}catch(e){}}
+function parar(){sonando=false;turno++;tts?.cancel();$('play').textContent='Reproducir';candado?.release().catch(()=>{});candado=null}
+function ir(n){if(!libro)return;desde=0;i=Math.max(0,Math.min(n,libro.frases.length-1));sonando?hablar():marcar()}
+function saltar(d){if(!libro)return;let q=150*$('vel').value,n=i;while(q>0&&libro.frases[n+d]){n+=d;q-=libro.frases[n].length}ir(n)}
+function voces(){const s=$('voz').value,l=tts.getVoices().sort((a,b)=>b.lang.startsWith('es')-a.lang.startsWith('es')||/natural/i.test(b.name)-/natural/i.test(a.name));$('voz').replaceChildren(...l.map(v=>new Option(`${v.name} (${v.lang})`,v.name)));if(s)$('voz').value=s}
+$('archivo').onchange=e=>e.target.files[0]&&abrir(e.target.files[0]);
+$('play').onclick=()=>sonando?parar():tocar();
+$('atras').onclick=()=>saltar(-1);$('adelante').onclick=()=>saltar(1);
+$('cap').onchange=e=>ir(libro.caps[e.target.value].i);
+$('vel').onchange=$('voz').onchange=()=>{if(libro){guardarPos();if(sonando)hablar()}};
+$('texto').onclick=e=>{const d=e.target.closest('.pag');if(!d)return;const r=d.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height,n=+d.dataset.n;
+ let mejor=-1,min=.05;
+ libro.rects.forEach((l,k)=>l.forEach(([p,x,y,w,h])=>{if(p!==n)return;const dist=Math.hypot(Math.max(x-px,0,px-x-w),Math.max(y-py,0,py-y-h));if(dist<min){min=dist;mejor=k}}));
+ if(mejor<0)return;
+ let antes=0,total=0,hallado=false;
+ for(const [p,x,y,w,h] of libro.rects[mejor]){total+=w;if(hallado)continue;if(p===n&&py>=y-.005&&py<=y+h+.005&&px<=x+w){antes+=Math.max(0,px-x);hallado=true}else antes+=w}
+ const t=libro.frases[mejor];
+ pila.push([i,desde]);$('volver').hidden=false;
+ i=mejor;desde=hallado?t.lastIndexOf(' ',Math.floor(t.length*antes/total))+1:0;tocar()};
+$('volver').onclick=()=>{const a=pila.pop();if(!a)return;[i,desde]=a;$('volver').hidden=!pila.length;sonando?hablar():marcar()};
+if(tts){voces();tts.onvoiceschanged=voces}else $('estado').textContent='Este navegador no puede leer en voz alta. Usa Chrome, Edge o Safari.';
+try{const v=localStorage.getItem('vel');if(v)$('vel').value=v}catch(e){}
+db('readonly',s=>s.get('libro3')).then(async l=>{if(!l||libro)return;const p=await pdfjsLib.getDocument({data:l.data.slice(0)}).promise;if(libro)return;libro=l;doc=p;montar()}).catch(()=>{});
+</script></body></html>
