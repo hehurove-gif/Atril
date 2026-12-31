@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Atril</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icono-192.png">
 <meta name="theme-color" content="#0f6b5c">
@@ -10,12 +10,14 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#102420;--fg:#e3eeea;--dim:#93aea7;--mark:#6b5a12;--markfg:#fff;--bar:#1a342e;--ac:#6fd3bd;--acfg:#06231d;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#102420;--fg:#e3eeea;--dim:#93aea7;--mark:#6b5a12;--markfg:#fff;--bar:#1a342e;--ac:#6fd3bd;--acfg:#06231d;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+/* El pellizco del navegador agrandaba también los controles: se bloquea y Atril amplía solo el libro. */
+html,body{touch-action:pan-x pan-y}
 main{max-width:52rem;margin:auto;padding:1rem 1rem 18rem}
 h1{font:600 1.6rem Georgia,serif;margin:.5rem 0}
 button,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:6px;padding:.5rem .7rem;max-width:100%}
 .main{background:var(--ac);color:var(--acfg);border-color:var(--ac);min-width:7rem}
-#texto{margin-top:1rem}
-.pag{position:relative;margin:0 0 1rem;background:#fff;cursor:pointer}
+#texto{margin-top:1rem;overflow-x:auto;--z:1}
+.pag{position:relative;width:calc(var(--z)*100%);margin:0 0 1rem;background:#fff;cursor:pointer}
 .pag canvas{display:block;width:100%;height:100%}
 .pag:not(:has(canvas))::before{content:'Cargando página…';position:absolute;top:30%;left:0;right:0;text-align:center;color:#667}
 .hl,.pal{position:absolute;mix-blend-mode:multiply;pointer-events:none}
@@ -55,7 +57,7 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 .libro p{margin:.2rem 0 .5rem;color:var(--dim);font-size:.85rem}
 .libro div{flex:1;min-width:0}
 .libro button{margin-right:.4rem;cursor:pointer}
-#texto .hoja{background:var(--bg);border-bottom:1px solid var(--dim);padding:.5rem 0 1rem;font:1.1rem/1.7 Georgia,serif;cursor:pointer;overflow-wrap:anywhere}
+#texto .hoja{background:var(--bg);border-bottom:1px solid var(--dim);padding:.5rem 0 1rem;font:calc(1.1rem*var(--z))/1.7 Georgia,serif;cursor:pointer;overflow-wrap:anywhere}
 .hoja span.hl,.hoja span.pal{position:static;mix-blend-mode:normal;opacity:1;pointer-events:auto;color:var(--markfg)}
 .hoja span.hl{background:var(--mark)}.hoja span.pal{background:#ff9f1c;color:#17302b}
 #regresar{justify-self:end;display:grid;place-items:center;width:2.75rem;height:2.75rem;padding:0;border-radius:50%;cursor:pointer}
@@ -107,7 +109,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <button id="adelante" class="redondo" aria-label="Adelantar unos 10 segundos"><svg viewBox="0 0 24 24"><path d="M19.500 8A9 9 0 1 1 12 4h4M13.500 1.5 16 4l-2.500 2.500"/><text x="12" y="16">10</text></svg></button>
 <button id="regresar" aria-label="Volver a la biblioteca" title="Biblioteca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg></button>
 </div>
-<div class="fila"><select id="voz" aria-label="Voz"></select><select id="dormir" aria-label="Temporizador de apagado"><option value="0">Sin apagado</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select><button id="actual" hidden>Ir a lo que suena</button><button id="volver" hidden>Volver</button><button id="abrirAjustes">Ajustes</button></div>
+<div class="fila"><select id="voz" aria-label="Voz"></select><select id="dormir" aria-label="Temporizador de apagado"><option value="0">Sin apagado</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select><button id="actual" hidden>Ir a lo que suena</button><button id="volver" hidden>Volver</button><button id="zoom" hidden title="Quitar el zoom" aria-label="Quitar el zoom"></button><button id="abrirAjustes">Ajustes</button></div>
 </footer>
 <dialog id="ajustes" aria-labelledby="tAjustes"><form method="dialog">
 <h2 id="tAjustes">Ajustes de voz</h2>
@@ -502,6 +504,7 @@ function montar(){
  obs?.disconnect();desde=0;pila=[];$('volver').hidden=true;
  enCurso?.tarea?.cancel();enCurso=null;visibles.clear();hechas=[];
  obs=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?visibles.add(e.target):visibles.delete(e.target));programar()},{rootMargin:'800px'});
+ $('texto').replaceChildren();z=1;ponerZoom(leerDato('zoom:'+libro.tipo)??1);
  if(libro.tipo==='texto')pintarTexto();else{
  $('texto').replaceChildren(...libro.dims.map(([w,h],n)=>{const d=document.createElement('div');d.className='pag';d.dataset.n=n;d.style.aspectRatio=w+'/'+h;return d}));
  [...$('texto').children].forEach(d=>obs.observe(d));}
@@ -512,26 +515,63 @@ function montar(){
  if(guardada===null&&libro.inicio>0)$('estado').textContent=`Empiezo en la página ${libro.rects[i][0][0]+1}, saltando las preliminares. Si no es ahí, toca la palabra donde empieza y elige "El libro empieza aquí".`;
  marcar();
 }
+// Zoom propio: en PDF crece la página y se desplaza de lado; en texto crece la letra y se reacomoda.
+const MAX_PIXELES=8e6;
+let z=1;
+const limites=()=>libro?.tipo==='texto'?[.8,3]:[1,4];
+function ponerZoom(nuevo,x=innerWidth/2,y=innerHeight*.35){
+ const [min,max]=limites(),t=$('texto');nuevo=Math.min(max,Math.max(min,+nuevo||1));
+ if(Math.abs(nuevo-1)<.05)nuevo=1;
+ // Lo que estaba bajo los dedos se queda en su sitio.
+ const el=document.elementFromPoint(x,y)?.closest('#texto .pag,#texto [data-i]')||[...t.children].find(d=>d.getBoundingClientRect().bottom>y);
+ const r=el?.getBoundingClientRect(),fy=r?.height?(y-r.top)/r.height:0,fx=x-t.getBoundingClientRect().left,px=(t.scrollLeft+fx)/t.scrollWidth;
+ const cambio=nuevo!==z;z=nuevo;t.style.setProperty('--z',z);
+ if(el){const s=el.getBoundingClientRect();scrollBy(0,s.top+fy*s.height-y);t.scrollLeft=px*t.scrollWidth-fx}
+ $('zoom').hidden=z===1;$('zoom').textContent=Math.round(z*100)+'% ✕';$('menu').hidden=true;
+ if(cambio){enCurso?.tarea?.cancel();t.querySelectorAll('canvas').forEach(c=>c.parentNode.dataset.viejo=1);programar()}
+}
+function guardarZoom(){try{localStorage.setItem('zoom:'+libro.tipo,z)}catch(e){}}
+// Mientras se pellizca solo se escala la vista; al soltar se aplica de verdad.
+let pellizco=null;
+const separacion=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+function finPellizco(){
+ if(!pellizco)return;const p=pellizco,t=$('texto');pellizco=null;t.style.transform='';
+ ponerZoom(z*p.f,p.x,p.y);guardarZoom();
+}
+$('texto').addEventListener('touchstart',e=>{
+ if(!libro||e.touches.length!==2)return;const t=$('texto'),caja=t.getBoundingClientRect(),[a,b]=e.touches;
+ pellizco={d:separacion(e)||1,f:1,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};
+ t.style.transformOrigin=`${pellizco.x-caja.left}px ${pellizco.y-caja.top}px`;
+},{passive:true});
+$('texto').addEventListener('touchmove',e=>{
+ if(!pellizco||e.touches.length!==2)return;e.preventDefault();
+ const [min,max]=limites();pellizco.f=Math.min(max/z,Math.max(min/z,separacion(e)/pellizco.d));
+ $('texto').style.transform=`scale(${pellizco.f})`;
+},{passive:false});
+for(const ev of ['touchend','touchcancel'])$('texto').addEventListener(ev,finPellizco);
+// En computadora: Ctrl + rueda, o pellizco en el panel táctil.
+$('texto').addEventListener('wheel',e=>{if(libro&&e.ctrlKey){e.preventDefault();ponerZoom(z*Math.exp(-e.deltaY/300),e.clientX,e.clientY);guardarZoom()}},{passive:false});
 // Se dibuja una página a la vez, la más cercana a la vista primero.
 const visibles=new Set();let enCurso=null,espera=null,hechas=[];
 function programar(){clearTimeout(espera);espera=setTimeout(pintarSiguiente,60)}
 const lejania=d=>{const r=d.getBoundingClientRect(),m=innerHeight*.4;return r.top>m?r.top-m:r.bottom<m?m-r.bottom:0};
 async function pintarSiguiente(){
  if(!doc)return;
- const d=[...visibles].filter(d=>d.isConnected&&!d.querySelector('canvas')&&!d.dataset.error).sort((a,b)=>lejania(a)-lejania(b))[0];
+ const d=[...visibles].filter(d=>d.isConnected&&(!d.querySelector('canvas')||d.dataset.viejo)&&!d.dataset.error).sort((a,b)=>lejania(a)-lejania(b))[0];
  if(enCurso){if(d&&lejania(enCurso.d)>lejania(d))enCurso.tarea?.cancel();return}
  if(!d)return;
  const yo=enCurso={d},pdf=doc;
  try{
   const pg=await pdf.getPage(+d.dataset.n+1);
   if(enCurso!==yo||!visibles.has(d))return;
-  const cv=document.createElement('canvas'),vp=pg.getViewport({scale:Math.min(2,(d.clientWidth*devicePixelRatio)/libro.dims[d.dataset.n][0])});
+  const cv=document.createElement('canvas'),[w,h]=libro.dims[d.dataset.n],
+   vp=pg.getViewport({scale:Math.min((d.clientWidth*devicePixelRatio)/w,Math.sqrt(MAX_PIXELES/(w*h)))});
   cv.width=vp.width;cv.height=vp.height;
   yo.tarea=pg.render({canvasContext:cv.getContext('2d'),viewport:vp});await yo.tarea.promise;
   if(enCurso!==yo||!d.isConnected)return;
-  d.prepend(cv);hechas.push(d);
-  // Conserva las últimas 8 para que volver atrás sea inmediato.
-  for(let k=0;hechas.length>8&&k<hechas.length;)if(visibles.has(hechas[k]))k++;else hechas.splice(k,1)[0].querySelector('canvas')?.remove();
+  d.querySelector('canvas')?.remove();delete d.dataset.viejo;d.prepend(cv);hechas=hechas.filter(x=>x!==d);hechas.push(d);
+  // Conserva las últimas 8 (3 si hay zoom, porque pesan más) para que volver atrás sea inmediato.
+  for(let k=0;hechas.length>(z>1.5?3:8)&&k<hechas.length;)if(visibles.has(hechas[k]))k++;else hechas.splice(k,1)[0].querySelector('canvas')?.remove();
  }catch(e){if(e?.name!=='RenderingCancelledException'){d.dataset.error=1;console.error(e)}}
  finally{if(enCurso===yo){enCurso=null;pintarSiguiente()}}
 }
@@ -714,6 +754,7 @@ addEventListener('scroll',()=>{if(libro&&libre&&document.activeElement!==$('pag'
 function pintarVel(){const v=+$('vel').value;$('velTexto').textContent=v+'x';$('aguja').style.transform=`rotate(${-70+(v-.75)/3.25*140}deg)`}
 $('vel').onchange=$('voz').onchange=()=>{pintarVel();if(!libro)return;if(sonando){desde=palabra;hablar()}else marcar()};
 $('barra').onchange=e=>ir(+e.target.value);
+$('zoom').onclick=()=>{ponerZoom(1);guardarZoom()};
 $('regresar').onclick=()=>biblioteca();
 addEventListener('pagehide',()=>{if(sonando)guardarPos(palabra)});
 function letraEn(el,x,y){

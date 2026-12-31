@@ -12,6 +12,10 @@ También puedes pegar un texto para escucharlo y añadir una nota a cada marcado
 
 En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que la voz omita citas, direcciones web o paréntesis. El texto en pantalla no cambia.
 
+### Zoom
+
+Pellizca sobre el libro (o usa Ctrl + rueda): solo se amplía el libro, no los controles. En PDF la página crece y se desplaza de lado; en texto crece la letra y se reacomoda. El botón con el porcentaje lo regresa a 100 %.
+
 ### Diccionario de inglés
 
 Con una voz en español, Atril escribe “a la española” las palabras inglesas más comunes antes de leerlas (`the` → `de`). Las que también existen en español (`me`, `he`, `come`) solo se cambian en frases que parecen estar en inglés. Tus reglas tienen prioridad y se puede apagar en Ajustes. Es una aproximación: para un libro entero en inglés suena mejor una voz en inglés.
