@@ -11,9 +11,12 @@ TMP = pathlib.Path(tempfile.mkdtemp(prefix='atril-'))
 LIBS = {'pdf.min.js': 'pdfjs-dist/build/pdf.min.js', 'pdf.worker.min.js': 'pdfjs-dist/build/pdf.worker.min.js',
         'jszip.min.js': 'jszip/dist/jszip.min.js'}
 VOZ = """
-window.said=[];
-const fake={getVoices:()=>window.VOCES||[{name:'Prueba',lang:'es-MX'},{name:'English',lang:'en-US'}],cancel(){},
- speak(u){said.push(u);setTimeout(()=>u.onstart&&u.onstart(),5)}};
+// "said" son las locuciones que ya empezaron; "cola" la que suena y las que esperan. fin() termina la actual.
+window.said=[];window.vozCola=[];
+const arranca=u=>{said.push(u);setTimeout(()=>vozCola[0]===u&&u.onstart&&u.onstart(),5)};
+window.fin=()=>{const u=vozCola.shift();u.onend&&u.onend();if(vozCola[0])arranca(vozCola[0])};
+const fake={getVoices:()=>window.VOCES||[{name:'Prueba',lang:'es-MX'},{name:'English',lang:'en-US'}],cancel(){vozCola.length=0},
+ speak(u){vozCola.push(u);if(vozCola.length===1)arranca(u)}};
 Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});
 window.SpeechSynthesisUtterance=function(t){this.text=t};
 """

@@ -635,22 +635,60 @@ function pronunciar(t,conDic,frase=t){
 }
 try{Object.assign(ajustes,JSON.parse(localStorage.getItem('ajustes'))||{})}catch(e){}
 compilar();cargarDic();
-function hablar(){
- const mio=++turno;clearInterval(reloj);tts.cancel();marcar();
- const base=desde,largo=libro.frases[i].length-base,vel=+$('vel').value;palabra=base;
- const entera=hablado(libro.frases[i]),resto=entera.slice(base);
- if(!/[\p{L}\p{N}]/u.test(resto)){if(i<libro.frases.length-1){i++;desde=0;return hablar()}desde=palabra=0;return parar()}
- const v=tts.getVoices().find(v=>v.name===$('voz').value);
- const {texto,mapa}=pronunciar(resto,/^es/i.test(v?.lang||'es'),entera);
- const u=new SpeechSynthesisUtterance(texto);u.rate=vel;u.lang='es-MX';if(v){u.voice=v;u.lang=v.lang}
+// Para que no haya pausas entre oraciones: las cortas se juntan en un mismo tramo y el tramo
+// siguiente queda en la cola de la voz antes de que termine el actual.
+const MAX_TRAMO=200; // unos 14 s a 1×: algunas voces de Chrome se cortan con textos muy largos
+let proximo=null;
+const seLee=t=>/[\p{L}\p{N}]/u.test(t);
+// Junta oraciones desde la n. "mapa" dice de qué [oración, letra] sale cada letra que se manda a la voz
+// y "fuente" lista las posiciones originales, para estimar el avance si la voz no avisa.
+function armarTramo(n,base,voz){
+ const enEspanol=/^es/i.test(voz?.lang||'es'),mapa=[],fuente=[];let texto='',m=n;
+ for(;m<libro.frases.length;m++){
+  const entera=hablado(libro.frases[m]),desdeAqui=m===n?base:0,resto=entera.slice(desdeAqui);
+  if(!seLee(resto))continue;
+  const r=pronunciar(resto,enEspanol,entera);
+  if(texto&&texto.length+r.texto.length>MAX_TRAMO)break;
+  if(texto){const union=/[.!?…:;,]["'”’)\]]*\s*$/.test(texto)?' ':'. ';for(const c of union){texto+=c;mapa.push(mapa.at(-1))}}
+  for(const k of r.mapa)mapa.push([m,desdeAqui+k]);
+  texto+=r.texto;
+  for(let k=desdeAqui;k<entera.length;k++)fuente.push([m,k]);
+ }
+ return {n:texto?mapa[0][0]:m,base,sig:m,texto,mapa,fuente};
+}
+// Lleva el resaltado a la letra "k" de la oración "n".
+function seguirVoz([n,k]){
+ if(n!==i){i=n;desde=0;palabra=0;marcar()}
+ marcarPalabra(k);
+}
+function locucion(t,voz,mio){
+ const u=new SpeechSynthesisUtterance(t.texto),vel=+$('vel').value;u.rate=vel;u.lang='es-MX';if(voz){u.voice=voz;u.lang=voz.lang}
  let t0=0,exacto=false;
- u.onstart=()=>{if(mio!==turno)return;t0=performance.now();marcarPalabra(base);
+ u.onstart=()=>{
+  if(mio!==turno)return;t0=performance.now();clearInterval(reloj);seguirVoz(t.fuente[0]);
   // Algunas voces no avisan qué palabra van diciendo: se estima por tiempo.
-  reloj=setInterval(()=>{if(!exacto)marcarPalabra(base+Math.min(largo-1,Math.floor((performance.now()-t0)/1000*cps*vel)))},120)};
- u.onboundary=e=>{if(mio!==turno||e.name==='sentence')return;exacto=true;marcarPalabra(base+(mapa[e.charIndex]??0))};
- u.onend=()=>{if(mio!==turno)return;clearInterval(reloj);const seg=(performance.now()-t0)/1000;if(t0&&largo>40&&seg>1)cps=largo/seg/vel;if(i<libro.frases.length-1){i++;desde=0;hablar()}else parar()};
+  reloj=setInterval(()=>{if(!exacto)seguirVoz(t.fuente[Math.min(t.fuente.length-1,Math.floor((performance.now()-t0)/1000*cps*vel))])},120);
+  const s=armarTramo(t.sig,0,voz);
+  if(s.texto){proximo={tramo:s,u:locucion(s,voz,mio)};tts.speak(proximo.u)}
+ };
+ u.onboundary=e=>{if(mio!==turno||e.name==='sentence'||!t.mapa[e.charIndex])return;exacto=true;seguirVoz(t.mapa[e.charIndex])};
+ u.onend=()=>{
+  if(mio!==turno)return;clearInterval(reloj);
+  const seg=(performance.now()-t0)/1000;if(t0&&t.fuente.length>40&&seg>1)cps=t.fuente.length/seg/vel;
+  if(proximo){const s=proximo;proximo=null;window.actual=s.u;i=s.tramo.n;desde=0;palabra=0;marcar()}
+  else if(t.sig<libro.frases.length){i=t.sig;desde=0;hablar()}
+  else parar();
+ };
  u.onerror=()=>{if(mio!==turno)return;parar();$('estado').textContent='La voz se detuvo. Pulsa Reproducir o elige otra.'};
- window.actual=u;tts.speak(u);
+ return u;
+}
+function hablar(){
+ const mio=++turno;clearInterval(reloj);proximo=null;tts.cancel();marcar();
+ const base=desde,voz=tts.getVoices().find(v=>v.name===$('voz').value);palabra=base;
+ const t=armarTramo(i,base,voz);
+ if(!t.texto){i=libro.frases.length-1;desde=palabra=0;marcar();return parar()}
+ if(t.n!==i){i=t.n;desde=0;palabra=0;marcar()}
+ window.actual=locucion(t,voz,mio);tts.speak(window.actual);
 }
 async function tocar(){if(!libro||!tts)return;sonando=true;icono(true);hablar();try{candado=await navigator.wakeLock.request('screen')}catch(e){}}
 function icono(on){$('play').classList.toggle('on',on);$('play').setAttribute('aria-label',on?'Pausar':'Reproducir')}
