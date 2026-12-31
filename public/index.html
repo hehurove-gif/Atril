@@ -49,14 +49,14 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 .libro p{margin:.2rem 0 .5rem;color:var(--dim);font-size:.85rem}
 .libro div{flex:1;min-width:0}
 .libro button{margin-right:.4rem;cursor:pointer}
-#regresar{cursor:pointer}
+#regresar{justify-self:end;display:grid;place-items:center;width:2.75rem;height:2.75rem;padding:0;border-radius:50%;cursor:pointer}
+#regresar svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #pag{width:4rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:6px;padding:.3rem;text-align:center}
 .pags label{white-space:nowrap;font-size:.85rem}
 #menu{position:absolute;z-index:8;display:flex;gap:.3rem;padding:.3rem;background:var(--bar);border:1px solid var(--dim);border-radius:8px;box-shadow:0 4px 14px #0004}
 #menu button{font-size:.85rem;white-space:nowrap}
 </style></head><body>
 <main>
-<button id="regresar" hidden>← Biblioteca</button>
 <h1 id="titulo">Atril</h1>
 <p id="estado" role="status">Elige un PDF con texto seleccionable.</p>
 <section id="biblio"><input type="file" id="archivo" accept="application/pdf"><div id="lista"></div></section>
@@ -66,13 +66,13 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 <footer hidden>
 <div class="fila"><input type="range" id="barra" min="0" value="0" aria-label="Avance del libro"><span id="resta"></span></div>
 <div class="fila"><select id="cap" aria-label="Capítulo"></select></div>
-<div class="fila pags"><button id="pagAnt" aria-label="Página anterior">‹</button><label>Pág. <input id="pag" type="number" inputmode="numeric" min="1"> <span id="total"></span></label><button id="pagSig" aria-label="Página siguiente">›</button><button id="inicio">Inicio</button></div>
+<div class="fila pags"><button id="pagAnt" aria-label="Página anterior">‹</button><label>Pág. <input id="pag" type="number" inputmode="numeric" min="1"> <span id="total"></span></label><button id="pagSig" aria-label="Página siguiente">›</button><button id="inicio" title="Ir al comienzo del libro">Comienzo</button></div>
 <div class="controles">
 <label class="velo" title="Velocidad"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M5 24a15 15 0 1 1 30 0M8 14l2 1.5M20 7v3M32 14l-2 1.5"/><line id="aguja" x1="20" y1="22" x2="20" y2="11"/></svg><span id="velTexto">1x</span><select id="vel" aria-label="Velocidad"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option></select></label>
 <button id="atras" class="redondo" aria-label="Retroceder unos 10 segundos"><svg viewBox="0 0 24 24"><path d="M4.5 8A9 9 0 1 0 12 4H8M10.5 1.5 8 4l2.5 2.5"/><text x="12" y="16">10</text></svg></button>
 <button id="play" class="redondo" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path class="p1" d="M8 5v14l11-7z"/><path class="p2" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
 <button id="adelante" class="redondo" aria-label="Adelantar unos 10 segundos"><svg viewBox="0 0 24 24"><path d="M19.500 8A9 9 0 1 1 12 4h4M13.500 1.5 16 4l-2.500 2.500"/><text x="12" y="16">10</text></svg></button>
-<span></span>
+<button id="regresar" aria-label="Volver a la biblioteca" title="Biblioteca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg></button>
 </div>
 <div class="fila"><select id="voz" aria-label="Voz"></select><button id="actual" hidden>Ir a lo que suena</button><button id="volver" hidden>Volver</button></div>
 </footer>
@@ -200,7 +200,7 @@ async function analizar(pdf,avance){
  if(lista.length<2)lista=caps.filter(c=>c.i<frases.length);
  if(!lista.length)for(let n=0;n<paginas.length;n+=10)lista.push({t:`Páginas ${n+1} a ${Math.min(n+10,paginas.length)}`,i:paginas[n]});
  lista.sort((a,b)=>a.i-b.i);
- if(lista[0].i>0)lista.unshift({t:'Comienzo del PDF',i:0});
+ if(lista[0].i>0)lista.unshift({t:'Portada y preliminares',i:0});
  return {v:2,frases,rects,dims,paginas,caps:lista,inicio:buscarInicio(frases,paginas,lista)};
 }
 async function abrir(f){
@@ -236,7 +236,7 @@ async function guardarLibro(l,portada){
  await db('readwrite',s=>s.put({nombre:l.nombre,portada,largo:l.frases.reduce((a,t)=>a+t.length,0),abierto:Date.now()},'meta:'+l.nombre));
 }
 const minutos=chars=>{const m=Math.ceil(chars/(cps*$('vel').value)/60);return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
-function vista(leyendo){$('biblio').hidden=leyendo;$('texto').hidden=$('regresar').hidden=!leyendo;document.querySelector('footer').hidden=!leyendo}
+function vista(leyendo){$('biblio').hidden=leyendo;$('texto').hidden=!leyendo;document.querySelector('footer').hidden=!leyendo}
 async function biblioteca(){
  parar();libro=null;doc=null;obs?.disconnect();$('texto').replaceChildren();vista(false);$('menu').hidden=true;$('titulo').textContent='Atril';
  const metas=await db('readonly',s=>s.getAll(IDBKeyRange.bound('meta:','meta:\uffff')));
@@ -270,7 +270,7 @@ function irPagina(n){if(!libro)return;n=Math.max(1,Math.min(Math.round(n)||1,lib
 const extras=()=>{try{return JSON.parse(localStorage.getItem('caps:'+libro.nombre))||[]}catch(e){return []}};
 function listarCaps(){
  libro.lista=[...libro.caps,...extras()].sort((a,b)=>a.i-b.i);
- $('cap').replaceChildren(...libro.lista.map((c,k)=>new Option(`${c.t} · pág. ${pagDe(c.i)}`,k)));
+ $('cap').replaceChildren(...libro.lista.map((c,k)=>new Option(`${c.t==='Comienzo del PDF'?'Portada y preliminares':c.t} · pág. ${pagDe(c.i)}`,k)));
 }
 function montar(){
  vista(true);let suma=0;libro.acum=libro.frases.map(t=>(suma+=t.length)-t.length);libro.largo=suma;$('barra').max=libro.frases.length-1;
