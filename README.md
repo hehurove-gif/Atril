@@ -1,12 +1,12 @@
 # Atril
 
-Lector de PDF en voz alta.
+Lector de libros en voz alta: PDF, EPUB, DOCX, TXT, Markdown y HTML.
 
 ## Cómo funciona
 
-Atril abre archivos PDF desde el navegador, analiza su texto y sus capítulos, crea una biblioteca local y conserva el avance de lectura. Puedes cambiar la velocidad y la voz, saltar adelante o atrás y marcar el inicio real del libro.
+Atril abre tus libros desde el navegador, analiza su texto y sus capítulos, crea una biblioteca local y conserva el avance de lectura. Puedes cambiar la velocidad y la voz, saltar adelante o atrás y marcar el inicio real del libro.
 
-Los libros guardados permanecen en este navegador mediante almacenamiento local. Atril requiere que el PDF ya contenga texto seleccionable.
+Los libros guardados permanecen en este navegador mediante almacenamiento local. Un PDF debe tener texto seleccionable. De EPUB, DOCX y HTML se lee solo el texto, sin imágenes. No abre EPUB con DRM ni MOBI/AZW.
 
 ## OCR gratuito para libros escaneados
 
