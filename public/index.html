@@ -326,7 +326,7 @@ function marcar(){
 }
 const regla=document.createElement('canvas').getContext('2d');regla.font='100px serif';
 function marcarPalabra(c){
- const f=libro.frases[i];
+ const f=hablado(libro.frases[i]);
  while(c>0&&f[c-1]!==' ')c--;
  while(f[c]===' ')c++;
  const r=libro.rects[i].find(r=>c<r[6]);if(!r)return;
@@ -336,10 +336,15 @@ function marcarPalabra(c){
  document.querySelectorAll('.pal').forEach(e=>e.remove());
  seguir(caja(n,x+w*x0,y,w*(x1-x0),h,'pal'));
 }
+// Viñetas y asteriscos no se leen. Se cambian por espacios para no mover las posiciones.
+const VINETAS=/[•◦‣⁃∙·●○▪▫■□◆◇►▶✓✔❖➢*]/g, VINETA_OCR=/(^|\s)[°¢](?=\s+[¿¡\p{Lu}])/gu;
+const hablado=t=>t.replace(VINETAS,' ').replace(VINETA_OCR,m=>' '.repeat(m.length));
 function hablar(){
  const mio=++turno;clearInterval(reloj);tts.cancel();marcar();
  const base=desde,largo=libro.frases[i].length-base,vel=+$('vel').value;palabra=base;
- const u=new SpeechSynthesisUtterance(libro.frases[i].slice(base));u.rate=vel;u.lang='es-MX';
+ const texto=hablado(libro.frases[i]).slice(base);
+ if(!/[\p{L}\p{N}]/u.test(texto)&&i<libro.frases.length-1){i++;desde=0;return hablar()}
+ const u=new SpeechSynthesisUtterance(texto);u.rate=vel;u.lang='es-MX';
  const v=tts.getVoices().find(v=>v.name===$('voz').value);if(v){u.voice=v;u.lang=v.lang}
  let t0=0,exacto=false;
  u.onstart=()=>{if(mio!==turno)return;t0=performance.now();marcarPalabra(base);
