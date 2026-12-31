@@ -2,6 +2,8 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atril</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icono-192.png">
+<meta name="theme-color" content="#0f6b5c">
 <meta name="claude:search" content="Lector de libros en PDF en voz alta. Abres un PDF, lo escuchas por capítulos, cambias la velocidad, saltas unos 10 segundos y retomas donde te quedaste.">
 <style>
 :root{--bg:#eef3f1;--fg:#17302b;--dim:#56706a;--mark:#ffe27a;--markfg:#17302b;--bar:#dbe7e3;--ac:#0f6b5c;--acfg:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -626,6 +628,7 @@ $('volver').onclick=()=>{const a=pila.pop();if(!a)return;[i,desde]=a;$('volver')
 if(tts){voces();tts.onvoiceschanged=voces}else $('estado').textContent='Este navegador no puede leer en voz alta. Usa Chrome, Edge o Safari.';
 try{const v=localStorage.getItem('vel');if(v)$('vel').value=v}catch(e){}
 pintarVel();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Sin modo sin conexión:',e));
 // Pasa a la biblioteca el libro único que guardaban las versiones anteriores.
 async function migrar(){
  const v=await db('readonly',s=>s.get('libro4'));if(!v)return;

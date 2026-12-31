@@ -12,6 +12,10 @@ También puedes pegar un texto para escucharlo y añadir una nota a cada marcado
 
 En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que la voz omita citas, direcciones web o paréntesis. El texto en pantalla no cambia.
 
+## Instalar y usar sin conexión
+
+Atril se puede instalar desde el navegador (“Instalar app” o “Añadir a pantalla de inicio”). Después de la primera visita abre sin internet. Para escuchar sin conexión elige una voz instalada en tu dispositivo: algunas voces del navegador son remotas, necesitan internet y envían el texto a su proveedor.
+
 ## OCR gratuito para libros escaneados
 
 Para libros que son solo imágenes, usa [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF), una herramienta gratuita y de código abierto que aplica OCR y conserva el PDF como resultado.
