@@ -12,6 +12,12 @@ También puedes pegar un texto para escucharlo y añadir una nota a cada marcado
 
 En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que la voz omita citas, direcciones web o paréntesis. El texto en pantalla no cambia.
 
+### Diccionario de inglés
+
+Con una voz en español, Atril escribe “a la española” las palabras inglesas más comunes antes de leerlas (`the` → `de`). Las que también existen en español (`me`, `he`, `come`) solo se cambian en frases que parecen estar en inglés. Tus reglas tienen prioridad y se puede apagar en Ajustes. Es una aproximación: para un libro entero en inglés suena mejor una voz en inglés.
+
+El archivo `public/dic-en.json` se genera con `tools/generar-dic.py` a partir del [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) (BSD, © Carnegie Mellon University), las frecuencias de [wordfreq](https://github.com/rspeer/wordfreq) y [an-array-of-spanish-words](https://github.com/words/an-array-of-spanish-words) (MIT).
+
 ## Sincronizar dispositivos
 
 Pensado para una sola persona. Comparte libros, avance, marcadores, capítulos propios y ajustes de voz.

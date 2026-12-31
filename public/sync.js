@@ -41,7 +41,7 @@ async function vuelta() {
   const remoto = await (await api('estado')).json();
 
   if (remoto.ajustes && remoto.ajustes.t > (ajustes.t || 0)) {
-    ajustes = { ...ajustes, ...remoto.ajustes }; poner('ajustes', JSON.stringify(ajustes)); compilar();
+    ajustes = { ...ajustes, ...remoto.ajustes }; poner('ajustes', JSON.stringify(ajustes)); compilar(); cargarDic();
   } else if (ajustes.t && ajustes.t > (remoto.ajustes?.t || 0)) {
     await api('ajustes', { method: 'PUT', body: JSON.stringify(ajustes) });
   }

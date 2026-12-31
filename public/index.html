@@ -110,6 +110,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 </footer>
 <dialog id="ajustes" aria-labelledby="tAjustes"><form method="dialog">
 <h2 id="tAjustes">Ajustes de voz</h2>
+<label><input type="checkbox" id="dicIngles"> Pronunciar palabras en inglés (diccionario para voces en español)</label>
 <label><input type="checkbox" id="sinCitas"> No leer citas, como [3] o (Pérez, 2020)</label>
 <label><input type="checkbox" id="sinEnlaces"> No leer direcciones web</label>
 <label><input type="checkbox" id="sinParentesis"> No leer lo que va entre paréntesis</label>
@@ -541,7 +542,7 @@ const CITA_NUM=/\[\s*\d+(?:\s*[-–—,;]\s*\d+)*\s*\]/g;
 const AUTOR=String.raw`\p{L}[\p{L}\p{M}'’.&\-\s,]*?[,\s]+(?:1[5-9]|20)\d{2}[a-z]?(?:\s*,\s*(?:pp?\.\s*)?\d+(?:\s*[-–]\s*\d+)?)?`;
 const CITA_AUTOR=new RegExp(String.raw`\(\s*${AUTOR}(?:\s*;\s*${AUTOR})*\s*\)`,'gu');
 const ENLACE=/(?:https?:\/\/|www\.)[^\s)\]]*[^\s)\].,;:!?]/gi;
-let ajustes={sinCitas:false,sinEnlaces:false,sinParentesis:false,pron:''},reglas=null;
+let ajustes={dicIngles:true,sinCitas:false,sinEnlaces:false,sinParentesis:false,pron:''},reglas=null;
 const blanco=m=>' '.repeat(m.length);
 function omitir(t){
  if(ajustes.sinCitas)t=t.replace(CITA_NUM,blanco).replace(CITA_AUTOR,blanco);
@@ -555,25 +556,61 @@ function compilar(){
  const claves=[...m.keys()].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
  reglas=claves.length?{m,re:new RegExp(`(?<![\\p{L}\\p{N}])(?:${claves.join('|')})(?![\\p{L}\\p{N}])`,'giu')}:null;
 }
+// Diccionario de inglés (se genera con tools/generar-dic.py). "soloIngles" son palabras que también
+// existen en español, como "me" o "he": solo se cambian si la frase parece estar en inglés.
+let dic=null;
+function cargarDic(){
+ if(dic||!ajustes.dicIngles)return;
+ dic={seguras:{},soloIngles:{}};
+ fetch('dic-en.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>dic=d).catch(e=>{dic=null;console.warn('Sin diccionario de inglés:',e)});
+}
+const PALABRA=/\p{L}+(?:['’]\p{L}+)*/gu;
+const COMUNES_EN=new Set("the and of to is in that it you for with was are this be not have but they his her from what my your we don't i'm it's".split(' '));
+const COMUNES_ES=new Set('de la que el en y los se del las un por con una su para es al lo como más pero'.split(' '));
+const clavePalabra=w=>w.toLowerCase().replace(/’/g,"'");
+const propia=(o,k)=>Object.hasOwn(o,k)?o[k]:undefined;
+function pareceIngles(t){
+ let en=0,es=0,n=0;
+ for(const [w] of t.matchAll(PALABRA)){const k=clavePalabra(w);n++;
+  if(COMUNES_ES.has(k)||/[áéíóúñ]/.test(k))es++;else if(COMUNES_EN.has(k)||propia(dic.seguras,k))en++}
+ return en>es&&en*2>=n;
+}
+function ingles(w,frase){
+ const k=clavePalabra(w),buscar=x=>propia(dic.seguras,x)??(frase?propia(dic.soloIngles,x):undefined);
+ const r=buscar(k);if(r!==undefined)return r;
+ // Posesivos: "Anna's" usa la pronunciación de "Anna".
+ if(k.endsWith("'s")){const base=buscar(k.slice(0,-2));if(base!==undefined)return base+'s'}
+}
 // Texto que se manda a la voz y, por cada letra, su posición en la frase original.
-function pronunciar(t){
+// El diccionario de inglés solo tiene sentido con una voz en español. Tus reglas tienen prioridad.
+function pronunciar(t,conDic,frase=t){
+ const cambios=[];
+ for(const x of reglas?t.matchAll(reglas.re):[]){const nuevo=reglas.m.get(x[0].toLowerCase());if(nuevo!==undefined)cambios.push([x.index,x[0].length,nuevo])}
+ if(conDic&&dic&&ajustes.dicIngles){
+  const enIngles=pareceIngles(frase),propios=cambios.slice();
+  for(const x of t.matchAll(PALABRA)){
+   if(propios.some(([a,l])=>x.index<a+l&&a<x.index+x[0].length))continue;
+   const nuevo=ingles(x[0],enIngles);if(nuevo!==undefined)cambios.push([x.index,x[0].length,nuevo]);
+  }
+  cambios.sort((a,b)=>a[0]-b[0]);
+ }
  let texto='';const mapa=[];let fin=0;
  const copiar=hasta=>{for(let k=fin;k<hasta;k++){texto+=t[k];mapa.push(k)}};
- for(const x of reglas?t.matchAll(reglas.re):[]){
-  const nuevo=reglas.m.get(x[0].toLowerCase());if(nuevo===undefined)continue;
-  copiar(x.index);for(let k=0;k<nuevo.length;k++){texto+=nuevo[k];mapa.push(x.index+Math.min(k,x[0].length-1))}fin=x.index+x[0].length;
+ for(const [ini,largo,nuevo] of cambios){
+  copiar(ini);for(let k=0;k<nuevo.length;k++){texto+=nuevo[k];mapa.push(ini+Math.min(k,largo-1))}fin=ini+largo;
  }
  copiar(t.length);return {texto,mapa};
 }
 try{Object.assign(ajustes,JSON.parse(localStorage.getItem('ajustes'))||{})}catch(e){}
-compilar();
+compilar();cargarDic();
 function hablar(){
  const mio=++turno;clearInterval(reloj);tts.cancel();marcar();
  const base=desde,largo=libro.frases[i].length-base,vel=+$('vel').value;palabra=base;
- const {texto,mapa}=pronunciar(hablado(libro.frases[i]).slice(base));
- if(!/[\p{L}\p{N}]/u.test(texto)&&i<libro.frases.length-1){i++;desde=0;return hablar()}
- const u=new SpeechSynthesisUtterance(texto);u.rate=vel;u.lang='es-MX';
- const v=tts.getVoices().find(v=>v.name===$('voz').value);if(v){u.voice=v;u.lang=v.lang}
+ const entera=hablado(libro.frases[i]),resto=entera.slice(base);
+ if(!/[\p{L}\p{N}]/u.test(resto)&&i<libro.frases.length-1){i++;desde=0;return hablar()}
+ const v=tts.getVoices().find(v=>v.name===$('voz').value);
+ const {texto,mapa}=pronunciar(resto,/^es/i.test(v?.lang||'es'),entera);
+ const u=new SpeechSynthesisUtterance(texto);u.rate=vel;u.lang='es-MX';if(v){u.voice=v;u.lang=v.lang}
  let t0=0,exacto=false;
  u.onstart=()=>{if(mio!==turno)return;t0=performance.now();marcarPalabra(base);
   // Algunas voces no avisan qué palabra van diciendo: se estima por tiempo.
@@ -637,11 +674,11 @@ $('marcar').onclick=()=>{
  guardarMarcas([...marcadores().filter(x=>x.i!==k),{t:libro.frases[k].slice(0,40),i:k,nota:nota.trim()}]);$('estado').textContent='Marcador guardado.';
 };
 $('marcas').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='quitar')guardarMarcas(marcadores().filter(x=>x.i!==i));else if(v){soltar(false);ir(+v);const nota=marcadores().find(x=>x.i===+v)?.nota;if(nota)$('estado').textContent='Nota: '+nota;$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})}};
-$('abrirAjustes').onclick=()=>{for(const k of ['sinCitas','sinEnlaces','sinParentesis'])$(k).checked=ajustes[k];$('pron').value=ajustes.pron;$('ajustes').returnValue='';$('ajustes').showModal()};
+$('abrirAjustes').onclick=()=>{for(const k of ['dicIngles','sinCitas','sinEnlaces','sinParentesis'])$(k).checked=ajustes[k];$('pron').value=ajustes.pron;$('ajustes').returnValue='';$('ajustes').showModal()};
 $('ajustes').onclose=()=>{
  if($('ajustes').returnValue!=='guardar')return;
- ajustes={sinCitas:$('sinCitas').checked,sinEnlaces:$('sinEnlaces').checked,sinParentesis:$('sinParentesis').checked,pron:$('pron').value};
- ajustes.t=Date.now();poner('ajustes',JSON.stringify(ajustes));compilar();window.programarSync?.();
+ ajustes={dicIngles:$('dicIngles').checked,sinCitas:$('sinCitas').checked,sinEnlaces:$('sinEnlaces').checked,sinParentesis:$('sinParentesis').checked,pron:$('pron').value};
+ ajustes.t=Date.now();poner('ajustes',JSON.stringify(ajustes));compilar();cargarDic();window.programarSync?.();
  if(sonando){desde=palabra;hablar()}
 };
 let apagado=null;
