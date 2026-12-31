@@ -1,5 +1,9 @@
 {
   "name": "atril",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+  "main": "src/worker.js",
+  "assets": { "directory": "./public" },
+  // Biblioteca sincronizada. La contraseña es el secreto ATRIL_CLAVE (no va en el repo).
+  "durable_objects": { "bindings": [{ "name": "BIBLIOTECA", "class_name": "Biblioteca" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Biblioteca"] }]
 }
