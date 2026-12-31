@@ -6,11 +6,20 @@ Lector de libros en voz alta: PDF, EPUB, DOCX, TXT, Markdown y HTML.
 
 Atril abre tus libros desde el navegador, analiza su texto y sus capítulos, crea una biblioteca local y conserva el avance de lectura. Puedes cambiar la velocidad y la voz, saltar adelante o atrás y marcar el inicio real del libro.
 
-Los libros guardados permanecen en este navegador mediante almacenamiento local. Un PDF debe tener texto seleccionable. De EPUB, DOCX y HTML se lee solo el texto, sin imágenes. No abre EPUB con DRM ni MOBI/AZW.
+Los libros guardados permanecen en este navegador mediante almacenamiento local y, si activas la sincronización, también en tu propio Worker. Un PDF debe tener texto seleccionable. De EPUB, DOCX y HTML se lee solo el texto, sin imágenes. No abre EPUB con DRM ni MOBI/AZW.
 
 También puedes pegar un texto para escucharlo y añadir una nota a cada marcador. La velocidad llega a 4x, aunque algunas voces del navegador la limitan por su cuenta.
 
 En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que la voz omita citas, direcciones web o paréntesis. El texto en pantalla no cambia.
+
+## Sincronizar dispositivos
+
+Pensado para una sola persona. Comparte libros, avance, marcadores, capítulos propios y ajustes de voz.
+
+1. Define una contraseña larga como secreto del Worker: en el panel de Cloudflare, **Workers & Pages → atril → Settings → Variables and Secrets** (tipo *Secret*, nombre `ATRIL_CLAVE`), o con `npx wrangler secret put ATRIL_CLAVE`.
+2. En cada dispositivo abre **Sincronizar dispositivos** en la biblioteca y escribe la contraseña.
+
+Si dos dispositivos cambian el mismo libro, gana el cambio más reciente. Cada archivo puede pesar hasta 40 MB. En local, pon `ATRIL_CLAVE="..."` en un archivo `.dev.vars`.
 
 ## Instalar y usar sin conexión
 

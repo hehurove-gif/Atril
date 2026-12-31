@@ -44,6 +44,7 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 #aguja{stroke:var(--ac);stroke-width:2.5;transform-origin:20px 22px;transition:transform .25s}
 .velo select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .velo:focus-within,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#clave{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:6px;padding:.5rem .7rem;max-width:100%;margin-top:.5rem}
 #lista{display:grid;gap:.8rem;margin-top:1rem}
 .pegar{margin-top:.8rem}.pegar summary{cursor:pointer}.pegar textarea{margin:.5rem 0}
 .ocr{margin:.8rem 0 0;color:var(--dim);font-size:.9rem}
@@ -69,11 +70,28 @@ dialog h2{font:600 1.15rem Georgia,serif;margin:0 0 .5rem}
 dialog label{display:block;margin:.35rem 0}
 textarea{display:block;width:100%;box-sizing:border-box;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:6px;padding:.4rem}
 dialog .fila{margin-top:.8rem;justify-content:flex-end}
+/* Pantallas de teléfono: las filas se acomodan en lugar de aplastarse o salirse. */
+.fila{flex-wrap:wrap}
+#barra{flex:1;min-width:0;width:auto}
+.fila select{flex:1 1 8.5rem}
+.controles{gap:clamp(.3rem,3vw,1.1rem)}
+.redondo{width:min(3.25rem,13vw);height:min(3.25rem,13vw)}
+#play{width:min(4.25rem,18vw);height:min(4.25rem,18vw)}
+#regresar{width:min(2.75rem,12vw);height:min(2.75rem,12vw)}
+.redondo svg{max-width:70%;max-height:70%}
+#clave{box-sizing:border-box}
+/* Teléfono acostado: el pie usa dos columnas para no tapar el libro. */
+@media(max-height:500px) and (min-width:600px){
+ footer{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem;align-items:center}
+ footer>div{width:100%;margin:.1rem 0}
+ footer button,footer select,#pag{padding-top:.15rem;padding-bottom:.15rem}
+ .redondo,#regresar{width:2.4rem;height:2.4rem}#play{width:3rem;height:3rem}
+}
 </style></head><body>
 <main>
 <h1 id="titulo">Atril</h1>
 <p id="estado" role="status">Elige un libro: PDF, EPUB, DOCX, TXT, Markdown o HTML.</p>
-<section id="biblio"><input type="file" id="archivo" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"><details class="pegar"><summary>O pega un texto</summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><div id="lista"></div></section>
+<section id="biblio"><input type="file" id="archivo" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"><details class="pegar"><summary>O pega un texto</summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><details class="pegar"><summary>Sincronizar dispositivos</summary><form id="sincForm"><input type="password" id="clave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña de sincronización"> <button>Conectar</button></form><button id="sincSalir" hidden>Desconectar este dispositivo</button><p class="ocr" id="sincEstado" role="status"></p></details><div id="lista"></div></section>
 <div id="texto"></div>
 <div id="menu" hidden><button id="marcarInicio">El libro empieza aquí</button><button id="marcarCap">Capítulo aquí</button><button id="marcar">Marcador</button></div>
 </main>
@@ -111,7 +129,8 @@ let palabra=0,reloj=null,cps=14,libro=null,i=0,cap=0,sonando=false,turno=0,canda
 function db(modo,fn){return new Promise((ok,no)=>{const r=indexedDB.open('lector',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('s',modo),q=fn(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}})}
 const poner=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // Posición exacta de cada libro: frase, letra dentro de la frase y porcentaje.
-const guardarPos=off=>{if(!libro)return;const n=libro.nombre;poner('pos:'+n,i);poner('off:'+n,off??desde);poner('pct:'+n,(libro.acum[i]+(off??desde))/libro.largo);poner('vel',$('vel').value)};
+const tocado=()=>poner('t:'+libro.nombre,Date.now());
+const guardarPos=off=>{if(!libro)return;const n=libro.nombre,antes=leerDato('pos:'+n);if(antes!==null&&(antes!==i||leerDato('off:'+n)!==(off??desde)))tocado();poner('pos:'+n,i);poner('off:'+n,off??desde);poner('pct:'+n,(libro.acum[i]+(off??desde))/libro.largo);poner('vel',$('vel').value)};
 const leerDato=k=>{try{const v=localStorage.getItem(k);return v===null?null:+v}catch(e){return null}};
 let doc=null,obs=null,desde=0,pila=[];
 
@@ -393,8 +412,10 @@ async function miniatura(pdf){
 }
 async function guardarLibro(l,portada){
  await db('readwrite',s=>s.put(l,'libro:'+l.nombre));
- await db('readwrite',s=>s.put({nombre:l.nombre,portada,largo:l.frases.reduce((a,t)=>a+t.length,0),abierto:Date.now()},'meta:'+l.nombre));
+ await db('readwrite',s=>s.put({nombre:l.nombre,portada,largo:l.frases.reduce((a,t)=>a+t.length,0),abierto:Date.now(),agregado:Date.now(),tipo:l.tipo},'meta:'+l.nombre));
+ const b=leerBorrados();delete b[l.nombre];poner('borrados',JSON.stringify(b));window.programarSync?.(500);
 }
+const leerBorrados=()=>{try{return JSON.parse(localStorage.getItem('borrados'))||{}}catch(e){return {}}};
 const minutos=chars=>{const m=Math.ceil(chars/(cps*$('vel').value)/60);return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
 function vista(leyendo){$('biblio').hidden=leyendo;$('texto').hidden=!leyendo;document.querySelector('footer').hidden=!leyendo}
 async function biblioteca(){
@@ -404,7 +425,7 @@ async function biblioteca(){
  $('lista').replaceChildren(...metas.sort((a,b)=>b.abierto-a.abierto).map(m=>{
   const el=(t,x)=>Object.assign(document.createElement(t),x),pct=Math.min(1,leerDato('pct:'+m.nombre)||0),caja=el('article',{className:'libro'}),info=el('div',{});
   info.append(el('h2',{textContent:m.nombre.replace(/\.(pdf|epub|docx|txt|md|html?)$/i,'')}),el('p',{textContent:`${Math.round(pct*100)} % leído · faltan ${minutos(m.largo*(1-pct))}`}),
-   el('button',{textContent:pct?'▶ Continuar':'▶ Escuchar',onclick:()=>abrirGuardado(m.nombre)}),
+   el('button',{textContent:m.nube?'⬇ Descargar':pct?'▶ Continuar':'▶ Escuchar',onclick:()=>abrirGuardado(m.nombre)}),
    el('button',{textContent:'Quitar',onclick:()=>quitar(m.nombre)}));
   if(m.portada)caja.append(el('img',{src:m.portada,alt:''}));
   caja.append(info);return caja}));
@@ -412,16 +433,20 @@ async function biblioteca(){
 async function abrirGuardado(nombre){
  try{
   $('estado').textContent='Abriendo…';
-  let l=await db('readonly',s=>s.get('libro:'+nombre));const p=l.tipo==='texto'?null:await abrirPdf(l.data);
+  // Antes de abrir se trae el avance de otros dispositivos, sin esperar más de 3 s.
+  await Promise.race([window.sincronizar?.(),new Promise(ok=>setTimeout(ok,3000))]);
+  let l=await db('readonly',s=>s.get('libro:'+nombre))||await window.traer(nombre);const p=l.tipo==='texto'?null:await abrirPdf(l.data);
   if(p&&l.v!==2)l=await actualizar(l,p);
   libro=l;doc=p;montar();
   const m=await db('readonly',s=>s.get('meta:'+nombre));if(m)db('readwrite',s=>s.put({...m,abierto:Date.now()},'meta:'+nombre));
- }catch(e){$('estado').textContent='No se pudo abrir ese libro. Vuelve a cargar el PDF.'}
+ }catch(e){console.error(e);$('estado').textContent='No se pudo abrir ese libro. Si está en la nube, revisa tu conexión; si no, vuelve a cargar el archivo.'}
 }
 async function quitar(nombre){
- if(!confirm(`¿Quitar "${nombre}" de la biblioteca? Se borra también tu avance.`))return;
+ const enNube=!!localStorage.getItem('clave');
+ if(!confirm(`¿Quitar "${nombre}" de la biblioteca? Se borra también tu avance${enNube?' en todos tus dispositivos':''}.`))return;
  await db('readwrite',s=>s.delete('libro:'+nombre));await db('readwrite',s=>s.delete('meta:'+nombre));
- try{for(const k of ['pos:','off:','pct:','ini:','caps:','marc:'])localStorage.removeItem(k+nombre)}catch(e){}
+ try{for(const k of ['pos:','off:','pct:','ini:','caps:','marc:','t:'])localStorage.removeItem(k+nombre)}catch(e){}
+ if(enNube){poner('borrados',JSON.stringify({...leerBorrados(),[nombre]:Date.now()}));window.programarSync?.(0)}
  biblioteca();
 }
 const pagDe=k=>libro.rects[k][0][0]+1;
@@ -560,7 +585,7 @@ function hablar(){
 }
 async function tocar(){if(!libro||!tts)return;sonando=true;icono(true);hablar();try{candado=await navigator.wakeLock.request('screen')}catch(e){}}
 function icono(on){$('play').classList.toggle('on',on);$('play').setAttribute('aria-label',on?'Pausar':'Reproducir')}
-function parar(){if(sonando){desde=palabra;guardarPos()}clearInterval(reloj);sonando=false;turno++;tts?.cancel();icono(false);candado?.release().catch(()=>{});candado=null}
+function parar(){if(sonando){desde=palabra;guardarPos();window.programarSync?.()}clearInterval(reloj);sonando=false;turno++;tts?.cancel();icono(false);candado?.release().catch(()=>{});candado=null}
 function ir(n){if(!libro)return;desde=0;i=Math.max(0,Math.min(n,libro.frases.length-1));sonando?hablar():marcar()}
 function saltar(d){if(!libro)return;let q=150*$('vel').value,n=i;while(q>0&&libro.frases[n+d]){n+=d;q-=libro.frases[n].length}ir(n)}
 function voces(){const s=$('voz').value,l=tts.getVoices().sort((a,b)=>b.lang.startsWith('es')-a.lang.startsWith('es')||/natural/i.test(b.name)-/natural/i.test(a.name));$('voz').replaceChildren(...l.map(v=>new Option(`${v.name} (${v.lang})`,v.name)));if(s)$('voz').value=s}
@@ -605,7 +630,7 @@ $('texto').onclick=e=>{
  let c=0;
  for(const [p,x,y,w,h,ini,fi] of libro.rects[mejor])if(p===n&&py>=y-.005&&py<=y+h+.005&&px>=x-.01&&px<=x+w+.01){c=ini+Math.floor((fi-ini)*Math.max(0,px-x)/w);break}
  leerDesde(mejor,c,e)};
-const guardarMarcas=m=>{poner('marc:'+libro.nombre,JSON.stringify(m.sort((a,b)=>a.i-b.i)));listarMarcas()};
+const guardarMarcas=m=>{poner('marc:'+libro.nombre,JSON.stringify(m.sort((a,b)=>a.i-b.i)));tocado();listarMarcas();window.programarSync?.()};
 $('marcar').onclick=()=>{
  const k=i,antes=marcadores().find(x=>x.i===k),nota=prompt('Nota para este marcador (opcional)',antes?.nota||'');$('menu').hidden=true;
  if(nota===null)return;
@@ -616,18 +641,20 @@ $('abrirAjustes').onclick=()=>{for(const k of ['sinCitas','sinEnlaces','sinParen
 $('ajustes').onclose=()=>{
  if($('ajustes').returnValue!=='guardar')return;
  ajustes={sinCitas:$('sinCitas').checked,sinEnlaces:$('sinEnlaces').checked,sinParentesis:$('sinParentesis').checked,pron:$('pron').value};
- poner('ajustes',JSON.stringify(ajustes));compilar();
+ ajustes.t=Date.now();poner('ajustes',JSON.stringify(ajustes));compilar();window.programarSync?.();
  if(sonando){desde=palabra;hablar()}
 };
 let apagado=null;
 $('dormir').onchange=e=>{clearTimeout(apagado);if(+e.target.value)apagado=setTimeout(()=>{parar();e.target.value='0';$('estado').textContent='Temporizador: lectura en pausa.'},e.target.value*60000)};
 $('inicio').onclick=()=>{soltar(false);ir(libro.inicio);$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})};
-$('marcarInicio').onclick=()=>{libro.inicio=i;try{localStorage.setItem('ini:'+libro.nombre,i)}catch(e){}$('menu').hidden=true;$('estado').textContent='Guardado: el libro empieza en esta frase.'};
-$('marcarCap').onclick=()=>{const t=prompt('Nombre del capítulo',libro.frases[i].slice(0,40));if(t?.trim()){poner('caps:'+libro.nombre,JSON.stringify([...extras().filter(c=>c.i!==i),{t:t.trim(),i}]));listarCaps();marcar()}$('menu').hidden=true};
+$('marcarInicio').onclick=()=>{libro.inicio=i;try{localStorage.setItem('ini:'+libro.nombre,i)}catch(e){}tocado();window.programarSync?.();$('menu').hidden=true;$('estado').textContent='Guardado: el libro empieza en esta frase.'};
+$('marcarCap').onclick=()=>{const t=prompt('Nombre del capítulo',libro.frases[i].slice(0,40));if(t?.trim()){poner('caps:'+libro.nombre,JSON.stringify([...extras().filter(c=>c.i!==i),{t:t.trim(),i}]));tocado();window.programarSync?.();listarCaps();marcar()}$('menu').hidden=true};
 $('volver').onclick=()=>{const a=pila.pop();if(!a)return;[i,desde]=a;$('volver').hidden=!pila.length;sonando?hablar():marcar()};
 if(tts){voces();tts.onvoiceschanged=voces}else $('estado').textContent='Este navegador no puede leer en voz alta. Usa Chrome, Edge o Safari.';
 try{const v=localStorage.getItem('vel');if(v)$('vel').value=v}catch(e){}
 pintarVel();
+// El margen inferior sigue la altura real del pie, para que no tape el final.
+if(window.ResizeObserver)new ResizeObserver(()=>{const h=document.querySelector('footer').offsetHeight;document.querySelector('main').style.paddingBottom=h?h+24+'px':''}).observe(document.querySelector('footer'));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Sin modo sin conexión:',e));
 // Pasa a la biblioteca el libro único que guardaban las versiones anteriores.
 async function migrar(){
@@ -635,4 +662,5 @@ async function migrar(){
  const p=await abrirPdf(v.data);await guardarLibro(v,await miniatura(p));await db('readwrite',s=>s.delete('libro4'));
 }
 migrar().catch(()=>{}).then(()=>{if(!libro)return biblioteca()}).catch(()=>{$('estado').textContent='Este navegador no permite guardar libros. Puedes abrir uno para escucharlo.'});
-</script></body></html>
+</script>
+<script src="sync.js"></script></body></html>
