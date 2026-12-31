@@ -91,7 +91,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <main>
 <h1 id="titulo">Atril</h1>
 <p id="estado" role="status">Elige un libro: PDF, EPUB, DOCX, TXT, Markdown o HTML.</p>
-<section id="biblio"><input type="file" id="archivo" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"><details class="pegar"><summary>O pega un texto</summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><details class="pegar"><summary>Sincronizar dispositivos</summary><form id="sincForm"><input type="password" id="clave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña de sincronización"> <button>Conectar</button></form><button id="sincSalir" hidden>Desconectar este dispositivo</button><p class="ocr" id="sincEstado" role="status"></p></details><div id="lista"></div></section>
+<section id="biblio"><input type="file" id="archivo" multiple aria-label="Añadir libros" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"><details class="pegar"><summary>O pega un texto</summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><details class="pegar"><summary>Sincronizar dispositivos</summary><form id="sincForm"><input type="password" id="clave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña de sincronización"> <button>Conectar</button></form><button id="sincSalir" hidden>Desconectar este dispositivo</button><p class="ocr" id="sincEstado" role="status"></p></details><div id="lista"></div></section>
 <div id="texto"></div>
 <div id="menu" hidden><button id="marcarInicio">El libro empieza aquí</button><button id="marcarCap">Capítulo aquí</button><button id="marcar">Marcador</button></div>
 </main>
@@ -358,20 +358,17 @@ function portadaTexto(nombre){
  const cv=document.createElement('canvas'),c=cv.getContext('2d');cv.width=160;cv.height=240;c.fillStyle='#0f6b5c';c.fillRect(0,0,160,240);
  c.fillStyle='#fff';c.textAlign='center';c.font='700 26px serif';c.fillText(nombre.split('.').pop().toUpperCase(),80,128);return cv.toDataURL('image/jpeg',.8);
 }
-async function abrirTexto(f){
- parar();$('estado').textContent='Leyendo el archivo…';
- try{
-  const ext=f.name.split('.').pop().toLowerCase(),data=await f.arrayBuffer();
-  let r;
-  if(ext==='epub')r=await leerEpub(data);
-  else if(ext==='docx')r=await leerDocx(data);
-  else if(ext==='txt'||ext==='md')r=leerPlano(data,ext==='md');
-  else if(ext==='html'||ext==='htm'){const b=[];extraer(xml(new TextDecoder().decode(data),'text/html').body,'',b);r={bloques:b,indice:[]}}
-  else{$('estado').textContent='Formato no compatible. Usa PDF, EPUB, DOCX, TXT, MD o HTML.';return}
-  const a=armar(r);if(!a){$('estado').textContent='El archivo no tiene texto para leer.';return}
-  libro={nombre:f.name,...a};doc=null;montar();
-  guardarLibro(libro,r.portada||portadaTexto(f.name)).catch(()=>{$('estado').textContent='Abierto, pero no se pudo guardar en este navegador.'});
- }catch(e){console.error(e);$('estado').textContent=e.message==='DRM'?'Este EPUB tiene protección DRM y no se puede abrir.':'No se pudo abrir el archivo. Puede estar dañado.'}
+// Lee un archivo y devuelve el libro y su portada, sin abrirlo.
+async function prepararTexto(f){
+ const ext=f.name.split('.').pop().toLowerCase(),data=await f.arrayBuffer();
+ let r;
+ if(ext==='epub')r=await leerEpub(data);
+ else if(ext==='docx')r=await leerDocx(data);
+ else if(ext==='txt'||ext==='md')r=leerPlano(data,ext==='md');
+ else if(ext==='html'||ext==='htm'){const b=[];extraer(xml(new TextDecoder().decode(data),'text/html').body,'',b);r={bloques:b,indice:[]}}
+ else throw new Aviso('formato no compatible');
+ const a=armar(r);if(!a)throw new Aviso('no tiene texto para leer');
+ return {libro:{nombre:f.name,...a},portada:r.portada||portadaTexto(f.name),pdf:null};
 }
 function pintarTexto(){
  $('texto').replaceChildren(...libro.hojas.map((bloques,n)=>{
@@ -382,18 +379,43 @@ function pintarTexto(){
 }
 const tramoTexto=k=>$('texto').querySelector(`[data-i="${k}"]`);
 function limpiarMarcas(){document.querySelectorAll('.hl,.pal').forEach(e=>{if(e.dataset.i===undefined){if(e.closest('.hoja'))e.replaceWith(e.textContent);else e.remove()}else{e.classList.remove('hl');e.textContent=libro.frases[e.dataset.i]}})}
-async function abrir(f){
- if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')return abrirTexto(f);
- parar();$('estado').textContent='Leyendo el PDF…';
- try{
-  const data=await f.arrayBuffer(),pdf=await abrirPdf(data);
-  const a=await analizar(pdf,t=>$('estado').textContent=t);
-  if(!a){$('estado').textContent='Este PDF no tiene texto. Pásalo primero por OCR.';return}
-  const portada=await miniatura(pdf);
-  libro={nombre:f.name,data,...a};
-  doc=pdf;montar();
-  guardarLibro(libro,portada).catch(()=>{$('estado').textContent='Abierto, pero no se pudo guardar en este navegador.'});
- }catch(e){console.error(e);$('estado').textContent='No se pudo abrir el PDF. Prueba con otro archivo.'}
+class Aviso extends Error{}
+async function preparar(f,avance){
+ if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')return prepararTexto(f);
+ const data=await f.arrayBuffer(),pdf=await abrirPdf(data),a=await analizar(pdf,avance);
+ if(!a)throw new Aviso('no tiene texto, pásalo primero por OCR');
+ return {libro:{nombre:f.name,data,...a},portada:await miniatura(pdf),pdf};
+}
+const motivo=e=>e instanceof Aviso?e.message:e.message==='DRM'?'tiene protección DRM':'no se pudo leer, puede estar dañado';
+function abrirPreparado(r){libro=r.libro;doc=r.pdf;montar()}
+// Añade uno o varios archivos a la biblioteca, uno por uno.
+let avisoBiblio='';
+async function agregar(archivos){
+ const fallos=[];let listos=0,sinGuardar=null;
+ const decir=t=>{avisoBiblio=t;if(!libro)$('estado').textContent=t};
+ $('archivo').disabled=true;
+ for(const [k,f] of archivos.entries()){
+  const cual=archivos.length>1?` (${k+1} de ${archivos.length})`:'';
+  decir(`Añadiendo ${f.name}${cual}…`);
+  try{
+   const r=await preparar(f,t=>{if(!libro)$('estado').textContent=t+cual});
+   try{await guardarLibro(r.libro,r.portada);listos++;r.pdf?.destroy();if(!libro)await biblioteca()}
+   catch(e){console.error(e);fallos.push(`${f.name}: no se pudo guardar en este navegador`);sinGuardar=r}
+  }catch(e){console.error(e);fallos.push(`${f.name}: ${motivo(e)}`)}
+ }
+ $('archivo').disabled=false;
+ // Si era uno solo y no se pudo guardar, se abre para que al menos se pueda escuchar.
+ if(sinGuardar&&archivos.length===1&&!libro){avisoBiblio='';abrirPreparado(sinGuardar);$('estado').textContent='Abierto, pero no se pudo guardar en este navegador.';return}
+ const hecho=!listos?'':listos===1?'Libro añadido. Tócalo para escucharlo.':`${listos} libros añadidos.`;
+ const texto=[hecho,...fallos].filter(Boolean).join(' · ');
+ if(!libro)await biblioteca().catch(()=>{});
+ decir(texto);
+}
+// El texto pegado sí se abre al momento: para eso es el botón "Escuchar texto".
+async function abrirPegado(f){
+ parar();
+ try{const r=await preparar(f);abrirPreparado(r);guardarLibro(r.libro,r.portada).catch(()=>{$('estado').textContent='Abierto, pero no se pudo guardar en este navegador.'})}
+ catch(e){console.error(e);$('estado').textContent='El texto '+motivo(e)+'.'}
 }
 // Vuelve a analizar un libro guardado con una versión anterior y conserva el lugar.
 async function actualizar(l,pdf){
@@ -422,7 +444,7 @@ function vista(leyendo){$('biblio').hidden=leyendo;$('texto').hidden=!leyendo;do
 async function biblioteca(){
  parar();libro=null;doc=null;obs?.disconnect();$('texto').replaceChildren();vista(false);$('menu').hidden=true;$('titulo').textContent='Atril';
  const metas=await db('readonly',s=>s.getAll(IDBKeyRange.bound('meta:','meta:\uffff')));
- $('estado').textContent=metas.length?'Tu biblioteca':'Elige un libro: PDF, EPUB, DOCX, TXT, Markdown o HTML.';
+ $('estado').textContent=avisoBiblio||(metas.length?'Tu biblioteca':'Elige un libro: PDF, EPUB, DOCX, TXT, Markdown o HTML.');
  $('lista').replaceChildren(...metas.sort((a,b)=>b.abierto-a.abierto).map(m=>{
   const el=(t,x)=>Object.assign(document.createElement(t),x),pct=Math.min(1,leerDato('pct:'+m.nombre)||0),caja=el('article',{className:'libro'}),info=el('div',{});
   info.append(el('h2',{textContent:m.nombre.replace(/\.(pdf|epub|docx|txt|md|html?)$/i,'')}),el('p',{textContent:`${Math.round(pct*100)} % leído · faltan ${minutos(m.largo*(1-pct))}`}),
@@ -445,6 +467,7 @@ async function abrirGuardado(nombre){
 async function quitar(nombre){
  const enNube=!!localStorage.getItem('clave');
  if(!confirm(`¿Quitar "${nombre}" de la biblioteca? Se borra también tu avance${enNube?' en todos tus dispositivos':''}.`))return;
+ avisoBiblio='';
  await db('readwrite',s=>s.delete('libro:'+nombre));await db('readwrite',s=>s.delete('meta:'+nombre));
  try{for(const k of ['pos:','off:','pct:','ini:','caps:','marc:','t:'])localStorage.removeItem(k+nombre)}catch(e){}
  if(enNube){poner('borrados',JSON.stringify({...leerBorrados(),[nombre]:Date.now()}));window.programarSync?.(0)}
@@ -464,6 +487,7 @@ function listarMarcas(){
  $('marcas').replaceChildren(new Option(`Marcadores (${m.length})`,''),...m.map(x=>new Option(`${x.nota?'✎ '+x.nota:x.t} · pág. ${pagDe(x.i)}`,x.i)),new Option('Quitar el de esta frase','quitar'));
 }
 function montar(){
+ avisoBiblio='';
  vista(true);let suma=0;libro.acum=libro.frases.map(t=>(suma+=t.length)-t.length);libro.largo=suma;$('barra').max=libro.frases.length-1;
  $('titulo').textContent=libro.nombre.replace(/\.(pdf|epub|docx|txt|md|html?)$/i,'');$('estado').textContent='Haz clic en una palabra para leer desde ahí.';
  listarCaps();listarMarcas();soltar(false);$('menu').hidden=true;$('total').textContent='de '+libro.dims.length;$('pag').max=libro.dims.length;
@@ -630,9 +654,9 @@ $('leerPegado').onclick=()=>{
  const t=$('pegado').value.trim();if(!t){$('estado').textContent='Pega un texto primero.';return}
  // La fecha evita que dos textos que empiezan igual se pisen en la biblioteca.
  const titulo=t.split('\n')[0].replace(/\s+/g,' ').slice(0,40).trim(),fecha=new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'medium'});
- $('pegado').value='';abrirTexto(new File([t],`${titulo} (${fecha}).txt`));
+ $('pegado').value='';abrirPegado(new File([t],`${titulo} (${fecha}).txt`));
 };
-$('archivo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)abrir(f)};
+$('archivo').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)agregar(f)};
 $('play').onclick=()=>sonando?parar():tocar();
 $('atras').onclick=()=>saltar(-1);$('adelante').onclick=()=>saltar(1);
 $('cap').onchange=e=>{soltar(false);const c=libro.lista[e.target.value];ir(c.i);$('cap').value=e.target.value;$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})};

@@ -4,7 +4,7 @@ Lector de libros en voz alta: PDF, EPUB, DOCX, TXT, Markdown y HTML.
 
 ## Cómo funciona
 
-Atril abre tus libros desde el navegador, analiza su texto y sus capítulos, crea una biblioteca local y conserva el avance de lectura. Puedes cambiar la velocidad y la voz, saltar adelante o atrás y marcar el inicio real del libro.
+Puedes añadir varios archivos a la vez: aparecen en la biblioteca y abres el que quieras. Atril analiza su texto y sus capítulos, crea una biblioteca local y conserva el avance de lectura. Puedes cambiar la velocidad y la voz, saltar adelante o atrás y marcar el inicio real del libro.
 
 Los libros guardados permanecen en este navegador mediante almacenamiento local y, si activas la sincronización, también en tu propio Worker. Un PDF debe tener texto seleccionable. De EPUB, DOCX y HTML se lee solo el texto, sin imágenes. No abre EPUB con DRM ni MOBI/AZW.
 
