@@ -1,0 +1,50 @@
+// Se carga antes que la página: la voz del navegador se sustituye por la nativa de Android.
+(() => {
+  const N = window.AtrilNativo;
+  if (!N) return;
+  const cola = new Map();
+  let serie = 0, voces = [];
+  const tts = {
+    onvoiceschanged: null,
+    get speaking() { return cola.size > 0 },
+    get pending() { return cola.size > 1 },
+    getVoices: () => [...voces],
+    speak(u) { const id = String(++serie); cola.set(id, u); N.hablar(id, u.text, u.rate || 1, u.voice?.name || '') },
+    cancel() { cola.clear(); N.callar() },
+  };
+  Object.defineProperty(window, 'speechSynthesis', { value: tts, configurable: true });
+  window.SpeechSynthesisUtterance = function (texto) { this.text = texto; this.rate = 1; this.lang = 'es-MX'; this.voice = null };
+
+  // El audio casi mudo de la versión web aquí estorba: la notificación es nativa.
+  HTMLMediaElement.prototype.play = () => Promise.resolve();
+
+  const $ = id => document.getElementById(id);
+  const sonando = () => !!$('play')?.classList.contains('on');
+  const avisar = () => {
+    const cap = $('cap');
+    N.estado(sonando(), $('titulo')?.textContent || 'Atril', cap?.selectedOptions[0]?.textContent || '');
+  };
+
+  window.__atril = {
+    voces(lista) { voces = lista; tts.onvoiceschanged?.() },
+    voz(id, evento, indice) {
+      const u = cola.get(id);
+      if (!u) return;
+      if (evento === 'start') { u.onstart?.(); avisar() }
+      else if (evento === 'word') u.onboundary?.({ name: 'word', charIndex: indice });
+      else { cola.delete(id); (evento === 'end' ? u.onend : u.onerror)?.() }
+    },
+    accion(a) {
+      if (a === 'play' && !sonando()) $('play').click();
+      else if (a === 'pause' && sonando()) $('play').click();
+      else if (a === 'atras' || a === 'adelante') $(a).click();
+      else if (a === 'capAnterior') window.otroCapitulo?.(-1);
+      else if (a === 'capSiguiente') window.otroCapitulo?.(1);
+    },
+  };
+
+  addEventListener('DOMContentLoaded', () => {
+    if ($('play')) new MutationObserver(avisar).observe($('play'), { attributes: true, attributeFilter: ['class'] });
+    N.listo();
+  });
+})();

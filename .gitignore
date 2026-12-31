@@ -3,3 +3,5 @@
 tests/node_modules/
 tests/package-lock.json
 __pycache__/
+android/.gradle/
+android/**/build/

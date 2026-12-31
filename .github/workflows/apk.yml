@@ -1,0 +1,23 @@
+name: APK de Android
+on:
+  push:
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      # La misma firma entre compilaciones permite actualizar sin desinstalar.
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: atril-firma-v1 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - run: gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atril-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
