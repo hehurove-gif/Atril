@@ -15,6 +15,7 @@ button,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid
 #texto{margin-top:1rem}
 .pag{position:relative;margin:0 0 1rem;background:#fff;cursor:pointer}
 .pag canvas{display:block;width:100%;height:100%}
+.pag:not(:has(canvas))::before{content:'Cargando página…';position:absolute;top:30%;left:0;right:0;text-align:center;color:#667}
 .hl,.pal{position:absolute;mix-blend-mode:multiply;pointer-events:none}
 .hl{background:#ffd500;opacity:.3}
 .pal{background:#ff9f1c;opacity:.75;border-radius:3px}
@@ -276,7 +277,8 @@ function montar(){
  $('titulo').textContent=libro.nombre.replace(/\.pdf$/i,'');$('estado').textContent='Haz clic en una palabra para leer desde ahí.';
  listarCaps();soltar(false);$('menu').hidden=true;$('total').textContent='de '+libro.dims.length;$('pag').max=libro.dims.length;
  obs?.disconnect();desde=0;pila=[];$('volver').hidden=true;
- obs=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?pintar(e.target):e.target.querySelector('canvas')?.remove()),{rootMargin:'800px'});
+ enCurso?.tarea?.cancel();enCurso=null;visibles.clear();hechas=[];
+ obs=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?visibles.add(e.target):visibles.delete(e.target));programar()},{rootMargin:'800px'});
  $('texto').replaceChildren(...libro.dims.map(([w,h],n)=>{const d=document.createElement('div');d.className='pag';d.dataset.n=n;d.style.aspectRatio=w+'/'+h;return d}));
  [...$('texto').children].forEach(d=>obs.observe(d));
  libro.inicio=leerDato('ini:'+libro.nombre)??libro.inicio??0;
@@ -286,16 +288,33 @@ function montar(){
  if(guardada===null&&libro.inicio>0)$('estado').textContent=`Empiezo en la página ${libro.rects[i][0][0]+1}, saltando las preliminares. Si no es ahí, toca la palabra donde empieza y elige "El libro empieza aquí".`;
  marcar();
 }
-async function pintar(d){
- if(d.querySelector('canvas'))return;
- const cv=document.createElement('canvas');d.prepend(cv);
- const pg=await doc.getPage(+d.dataset.n+1),vp=pg.getViewport({scale:Math.min(2,(d.clientWidth*devicePixelRatio)/libro.dims[d.dataset.n][0])});
- cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+// Se dibuja una página a la vez, la más cercana a la vista primero.
+const visibles=new Set();let enCurso=null,espera=null,hechas=[];
+function programar(){clearTimeout(espera);espera=setTimeout(pintarSiguiente,60)}
+const lejania=d=>{const r=d.getBoundingClientRect(),m=innerHeight*.4;return r.top>m?r.top-m:r.bottom<m?m-r.bottom:0};
+async function pintarSiguiente(){
+ if(!doc)return;
+ const d=[...visibles].filter(d=>d.isConnected&&!d.querySelector('canvas')&&!d.dataset.error).sort((a,b)=>lejania(a)-lejania(b))[0];
+ if(enCurso){if(d&&lejania(enCurso.d)>lejania(d))enCurso.tarea?.cancel();return}
+ if(!d)return;
+ const yo=enCurso={d},pdf=doc;
+ try{
+  const pg=await pdf.getPage(+d.dataset.n+1);
+  if(enCurso!==yo||!visibles.has(d))return;
+  const cv=document.createElement('canvas'),vp=pg.getViewport({scale:Math.min(2,(d.clientWidth*devicePixelRatio)/libro.dims[d.dataset.n][0])});
+  cv.width=vp.width;cv.height=vp.height;
+  yo.tarea=pg.render({canvasContext:cv.getContext('2d'),viewport:vp});await yo.tarea.promise;
+  if(enCurso!==yo||!d.isConnected)return;
+  d.prepend(cv);hechas.push(d);
+  // Conserva las últimas 8 para que volver atrás sea inmediato.
+  for(let k=0;hechas.length>8&&k<hechas.length;)if(visibles.has(hechas[k]))k++;else hechas.splice(k,1)[0].querySelector('canvas')?.remove();
+ }catch(e){if(e?.name!=='RenderingCancelledException'){d.dataset.error=1;console.error(e)}}
+ finally{if(enCurso===yo){enCurso=null;pintarSiguiente()}}
 }
 function caja(n,x,y,w,h,clase){const e=document.createElement('div');e.className=clase;Object.assign(e.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});$('texto').children[n].append(e);return e}
 let libre=false;
 function soltar(v){libre=v;$('actual').hidden=!v}
-function seguir(e){if(!e||libre)return;const r=e.getBoundingClientRect();if(r.top<innerHeight*.15||r.bottom>innerHeight*.6)e.scrollIntoView({block:'center',behavior:'smooth'})}
+function seguir(e){if(!e||libre)return;const r=e.getBoundingClientRect();if(r.top<innerHeight*.15||r.bottom>innerHeight*.6)e.scrollIntoView({block:'center',behavior:Math.abs(r.top)>innerHeight*2?'auto':'smooth'})}
 function marcar(){
  let k=0;libro.lista.forEach((c,n)=>{if(c.i<=i)k=n});$('cap').value=k;if(!libre)$('pag').value=pagDe(i);
  document.querySelectorAll('.hl,.pal').forEach(e=>e.remove());
