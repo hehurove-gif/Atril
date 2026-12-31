@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f6b5c">
 <meta name="claude:search" content="Lector de libros en PDF en voz alta. Abres un PDF, lo escuchas por capítulos, cambias la velocidad, saltas unos 10 segundos y retomas donde te quedaste.">
 <style>
-:root{--bg:#eef3f1;--fg:#17302b;--dim:#56706a;--mark:#ffe27a;--markfg:#17302b;--bar:#dbe7e3;--ac:#0f6b5c;--acfg:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root{--bg:#eef3f1;--fg:#17302b;--dim:#4d655f;--mark:#ffe27a;--markfg:#17302b;--bar:#dbe7e3;--ac:#0f6b5c;--acfg:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#102420;--fg:#e3eeea;--dim:#93aea7;--mark:#6b5a12;--markfg:#fff;--bar:#1a342e;--ac:#6fd3bd;--acfg:#06231d;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#102420;--fg:#e3eeea;--dim:#93aea7;--mark:#6b5a12;--markfg:#fff;--bar:#1a342e;--ac:#6fd3bd;--acfg:#06231d;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
@@ -81,9 +81,10 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 .redondo svg{max-width:70%;max-height:70%}
 #clave{box-sizing:border-box}
 /* Teléfono acostado: el pie usa dos columnas para no tapar el libro. */
-@media(max-height:500px) and (min-width:600px){
- footer{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem;align-items:center}
- footer>div{width:100%;margin:.1rem 0}
+@media(max-height:500px) and (min-width:520px){
+ footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1rem;align-items:center}
+ footer>div{width:100%;min-width:0;margin:.1rem 0}
+ footer .fila select{min-width:0;flex-basis:6rem}
  footer button,footer select,#pag{padding-top:.15rem;padding-bottom:.15rem}
  .redondo,#regresar{width:2.4rem;height:2.4rem}#play{width:3rem;height:3rem}
 }
