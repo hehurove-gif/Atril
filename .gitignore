@@ -1,2 +1,5 @@
 .dev.vars
 .wrangler/
+tests/node_modules/
+tests/package-lock.json
+__pycache__/

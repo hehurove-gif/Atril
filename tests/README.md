@@ -1,0 +1,12 @@
+# Pruebas
+
+```bash
+cd tests
+npm install
+pip install playwright reportlab && playwright install chromium
+python3 funcion.py      # formatos, archivos rotos, controles y ajustes
+python3 sincronia.py    # dos dispositivos contra un Worker local
+python3 diseno.py       # tamaños de pantalla, claro y oscuro (opcional: carpeta para capturas)
+```
+
+La voz está simulada: estas pruebas no sustituyen escuchar la app en un teléfono.

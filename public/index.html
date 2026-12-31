@@ -386,7 +386,7 @@ async function preparar(f,avance){
  if(!a)throw new Aviso('no tiene texto, pásalo primero por OCR');
  return {libro:{nombre:f.name,data,...a},portada:await miniatura(pdf),pdf};
 }
-const motivo=e=>e instanceof Aviso?e.message:e.message==='DRM'?'tiene protección DRM':'no se pudo leer, puede estar dañado';
+const motivo=e=>e instanceof Aviso?e.message:e.name==='PasswordException'?'tiene contraseña':e.message==='DRM'?'tiene protección DRM':'no se pudo leer, puede estar dañado';
 function abrirPreparado(r){libro=r.libro;doc=r.pdf;montar()}
 // Añade uno o varios archivos a la biblioteca, uno por uno.
 let avisoBiblio='';
@@ -476,12 +476,13 @@ async function quitar(nombre){
 const pagDe=k=>libro.rects[k][0][0]+1;
 function pagVisible(){const y=innerHeight*.35;const h=[...$('texto').children];let n=0;for(;n<h.length-1&&h[n].getBoundingClientRect().bottom<y;n++);return n+1}
 function irPagina(n){if(!libro)return;n=Math.max(1,Math.min(Math.round(n)||1,libro.dims.length));soltar(true);$('menu').hidden=true;$('pag').value=n;$('texto').children[n-1].scrollIntoView({block:'start'})}
-const extras=()=>{try{return JSON.parse(localStorage.getItem('caps:'+libro.nombre))||[]}catch(e){return []}};
+const vigentes=clave=>{try{return (JSON.parse(localStorage.getItem(clave+libro.nombre))||[]).filter(x=>x.i>=0&&x.i<libro.frases.length)}catch(e){return []}};
+const extras=()=>vigentes('caps:');
 function listarCaps(){
  libro.lista=[...libro.caps,...extras()].sort((a,b)=>a.i-b.i);
  $('cap').replaceChildren(...libro.lista.map((c,k)=>new Option(`${c.t==='Comienzo del PDF'?'Portada y preliminares':c.t} · pág. ${pagDe(c.i)}`,k)));
 }
-const marcadores=()=>{try{return JSON.parse(localStorage.getItem('marc:'+libro.nombre))||[]}catch(e){return []}};
+const marcadores=()=>vigentes('marc:');
 function listarMarcas(){
  const m=marcadores();$('marcas').hidden=!m.length;
  $('marcas').replaceChildren(new Option(`Marcadores (${m.length})`,''),...m.map(x=>new Option(`${x.nota?'✎ '+x.nota:x.t} · pág. ${pagDe(x.i)}`,x.i)),new Option('Quitar el de esta frase','quitar'));
@@ -497,7 +498,7 @@ function montar(){
  if(libro.tipo==='texto')pintarTexto();else{
  $('texto').replaceChildren(...libro.dims.map(([w,h],n)=>{const d=document.createElement('div');d.className='pag';d.dataset.n=n;d.style.aspectRatio=w+'/'+h;return d}));
  [...$('texto').children].forEach(d=>obs.observe(d));}
- libro.inicio=leerDato('ini:'+libro.nombre)??libro.inicio??0;
+ libro.inicio=Math.min(leerDato('ini:'+libro.nombre)??libro.inicio??0,libro.frases.length-1);
  const guardada=leerDato('pos:'+libro.nombre);
  i=Math.min(guardada??libro.inicio,libro.frases.length-1);
  desde=guardada===null?0:Math.min(leerDato('off:'+libro.nombre)||0,libro.frases[i].length-1);
@@ -631,7 +632,7 @@ function hablar(){
  const mio=++turno;clearInterval(reloj);tts.cancel();marcar();
  const base=desde,largo=libro.frases[i].length-base,vel=+$('vel').value;palabra=base;
  const entera=hablado(libro.frases[i]),resto=entera.slice(base);
- if(!/[\p{L}\p{N}]/u.test(resto)&&i<libro.frases.length-1){i++;desde=0;return hablar()}
+ if(!/[\p{L}\p{N}]/u.test(resto)){if(i<libro.frases.length-1){i++;desde=0;return hablar()}desde=palabra=0;return parar()}
  const v=tts.getVoices().find(v=>v.name===$('voz').value);
  const {texto,mapa}=pronunciar(resto,/^es/i.test(v?.lang||'es'),entera);
  const u=new SpeechSynthesisUtterance(texto);u.rate=vel;u.lang='es-MX';if(v){u.voice=v;u.lang=v.lang}
