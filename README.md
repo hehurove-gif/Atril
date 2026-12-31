@@ -8,6 +8,8 @@ Atril abre tus libros desde el navegador, analiza su texto y sus capítulos, cre
 
 Los libros guardados permanecen en este navegador mediante almacenamiento local. Un PDF debe tener texto seleccionable. De EPUB, DOCX y HTML se lee solo el texto, sin imágenes. No abre EPUB con DRM ni MOBI/AZW.
 
+También puedes pegar un texto para escucharlo y añadir una nota a cada marcador. La velocidad llega a 4x, aunque algunas voces del navegador la limitan por su cuenta.
+
 En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que la voz omita citas, direcciones web o paréntesis. El texto en pantalla no cambia.
 
 ## OCR gratuito para libros escaneados

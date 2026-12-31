@@ -43,6 +43,7 @@ footer>div,footer>label{max-width:34rem;margin:.25rem auto}
 .velo select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .velo:focus-within,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 #lista{display:grid;gap:.8rem;margin-top:1rem}
+.pegar{margin-top:.8rem}.pegar summary{cursor:pointer}.pegar textarea{margin:.5rem 0}
 .ocr{margin:.8rem 0 0;color:var(--dim);font-size:.9rem}
 .ocr a{color:var(--ac)}
 .libro{display:flex;gap:.9rem;padding:.8rem;background:var(--bar);border-radius:10px;align-items:flex-start}
@@ -70,7 +71,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <main>
 <h1 id="titulo">Atril</h1>
 <p id="estado" role="status">Elige un libro: PDF, EPUB, DOCX, TXT, Markdown o HTML.</p>
-<section id="biblio"><input type="file" id="archivo" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"><p class="ocr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><div id="lista"></div></section>
+<section id="biblio"><input type="file" id="archivo" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"><details class="pegar"><summary>O pega un texto</summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><div id="lista"></div></section>
 <div id="texto"></div>
 <div id="menu" hidden><button id="marcarInicio">El libro empieza aquí</button><button id="marcarCap">Capítulo aquí</button><button id="marcar">Marcador</button></div>
 </main>
@@ -79,7 +80,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <div class="fila"><select id="cap" aria-label="Capítulo"></select><select id="marcas" aria-label="Marcadores" hidden></select></div>
 <div class="fila pags"><button id="pagAnt" aria-label="Página anterior">‹</button><label>Pág. <input id="pag" type="number" inputmode="numeric" min="1"> <span id="total"></span></label><button id="pagSig" aria-label="Página siguiente">›</button><button id="inicio" title="Ir al comienzo del libro">Comienzo</button></div>
 <div class="controles">
-<label class="velo" title="Velocidad"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M5 24a15 15 0 1 1 30 0M8 14l2 1.5M20 7v3M32 14l-2 1.5"/><line id="aguja" x1="20" y1="22" x2="20" y2="11"/></svg><span id="velTexto">1x</span><select id="vel" aria-label="Velocidad"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option></select></label>
+<label class="velo" title="Velocidad"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M5 24a15 15 0 1 1 30 0M8 14l2 1.5M20 7v3M32 14l-2 1.5"/><line id="aguja" x1="20" y1="22" x2="20" y2="11"/></svg><span id="velTexto">1x</span><select id="vel" aria-label="Velocidad"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option><option value="2.5">2.5x</option><option value="3">3x</option><option value="3.5">3.5x</option><option value="4">4x</option></select></label>
 <button id="atras" class="redondo" aria-label="Retroceder unos 10 segundos"><svg viewBox="0 0 24 24"><path d="M4.5 8A9 9 0 1 0 12 4H8M10.5 1.5 8 4l2.5 2.5"/><text x="12" y="16">10</text></svg></button>
 <button id="play" class="redondo" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path class="p1" d="M8 5v14l11-7z"/><path class="p2" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
 <button id="adelante" class="redondo" aria-label="Adelantar unos 10 segundos"><svg viewBox="0 0 24 24"><path d="M19.500 8A9 9 0 1 1 12 4h4M13.500 1.5 16 4l-2.500 2.500"/><text x="12" y="16">10</text></svg></button>
@@ -432,7 +433,7 @@ function listarCaps(){
 const marcadores=()=>{try{return JSON.parse(localStorage.getItem('marc:'+libro.nombre))||[]}catch(e){return []}};
 function listarMarcas(){
  const m=marcadores();$('marcas').hidden=!m.length;
- $('marcas').replaceChildren(new Option(`Marcadores (${m.length})`,''),...m.map(x=>new Option(`${x.t} · pág. ${pagDe(x.i)}`,x.i)),new Option('Quitar el de esta frase','quitar'));
+ $('marcas').replaceChildren(new Option(`Marcadores (${m.length})`,''),...m.map(x=>new Option(`${x.nota?'✎ '+x.nota:x.t} · pág. ${pagDe(x.i)}`,x.i)),new Option('Quitar el de esta frase','quitar'));
 }
 function montar(){
  vista(true);let suma=0;libro.acum=libro.frases.map(t=>(suma+=t.length)-t.length);libro.largo=suma;$('barra').max=libro.frases.length-1;
@@ -561,6 +562,12 @@ function parar(){if(sonando){desde=palabra;guardarPos()}clearInterval(reloj);son
 function ir(n){if(!libro)return;desde=0;i=Math.max(0,Math.min(n,libro.frases.length-1));sonando?hablar():marcar()}
 function saltar(d){if(!libro)return;let q=150*$('vel').value,n=i;while(q>0&&libro.frases[n+d]){n+=d;q-=libro.frases[n].length}ir(n)}
 function voces(){const s=$('voz').value,l=tts.getVoices().sort((a,b)=>b.lang.startsWith('es')-a.lang.startsWith('es')||/natural/i.test(b.name)-/natural/i.test(a.name));$('voz').replaceChildren(...l.map(v=>new Option(`${v.name} (${v.lang})`,v.name)));if(s)$('voz').value=s}
+$('leerPegado').onclick=()=>{
+ const t=$('pegado').value.trim();if(!t){$('estado').textContent='Pega un texto primero.';return}
+ // La fecha evita que dos textos que empiezan igual se pisen en la biblioteca.
+ const titulo=t.split('\n')[0].replace(/\s+/g,' ').slice(0,40).trim(),fecha=new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'medium'});
+ $('pegado').value='';abrirTexto(new File([t],`${titulo} (${fecha}).txt`));
+};
 $('archivo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)abrir(f)};
 $('play').onclick=()=>sonando?parar():tocar();
 $('atras').onclick=()=>saltar(-1);$('adelante').onclick=()=>saltar(1);
@@ -570,7 +577,7 @@ $('pagAnt').onclick=()=>irPagina(pagVisible()-1);$('pagSig').onclick=()=>irPagin
 $('actual').onclick=()=>{soltar(false);marcar();$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})};
 for(const ev of ['wheel','touchmove'])$('texto').addEventListener(ev,()=>{if(libro){if(sonando)soltar(true);$('menu').hidden=true}},{passive:true});
 addEventListener('scroll',()=>{if(libro&&libre&&document.activeElement!==$('pag'))$('pag').value=pagVisible()},{passive:true});
-function pintarVel(){const v=+$('vel').value;$('velTexto').textContent=v+'x';$('aguja').style.transform=`rotate(${-70+(v-.75)/2.25*140}deg)`}
+function pintarVel(){const v=+$('vel').value;$('velTexto').textContent=v+'x';$('aguja').style.transform=`rotate(${-70+(v-.75)/3.25*140}deg)`}
 $('vel').onchange=$('voz').onchange=()=>{pintarVel();if(!libro)return;if(sonando){desde=palabra;hablar()}else marcar()};
 $('barra').onchange=e=>ir(+e.target.value);
 $('regresar').onclick=()=>biblioteca();
@@ -597,8 +604,12 @@ $('texto').onclick=e=>{
  for(const [p,x,y,w,h,ini,fi] of libro.rects[mejor])if(p===n&&py>=y-.005&&py<=y+h+.005&&px>=x-.01&&px<=x+w+.01){c=ini+Math.floor((fi-ini)*Math.max(0,px-x)/w);break}
  leerDesde(mejor,c,e)};
 const guardarMarcas=m=>{poner('marc:'+libro.nombre,JSON.stringify(m.sort((a,b)=>a.i-b.i)));listarMarcas()};
-$('marcar').onclick=()=>{guardarMarcas([...marcadores().filter(x=>x.i!==i),{t:libro.frases[i].slice(0,40),i}]);$('menu').hidden=true;$('estado').textContent='Marcador guardado.'};
-$('marcas').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='quitar')guardarMarcas(marcadores().filter(x=>x.i!==i));else if(v){soltar(false);ir(+v);$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})}};
+$('marcar').onclick=()=>{
+ const k=i,antes=marcadores().find(x=>x.i===k),nota=prompt('Nota para este marcador (opcional)',antes?.nota||'');$('menu').hidden=true;
+ if(nota===null)return;
+ guardarMarcas([...marcadores().filter(x=>x.i!==k),{t:libro.frases[k].slice(0,40),i:k,nota:nota.trim()}]);$('estado').textContent='Marcador guardado.';
+};
+$('marcas').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='quitar')guardarMarcas(marcadores().filter(x=>x.i!==i));else if(v){soltar(false);ir(+v);const nota=marcadores().find(x=>x.i===+v)?.nota;if(nota)$('estado').textContent='Nota: '+nota;$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})}};
 $('abrirAjustes').onclick=()=>{for(const k of ['sinCitas','sinEnlaces','sinParentesis'])$(k).checked=ajustes[k];$('pron').value=ajustes.pron;$('ajustes').returnValue='';$('ajustes').showModal()};
 $('ajustes').onclose=()=>{
  if($('ajustes').returnValue!=='guardar')return;
