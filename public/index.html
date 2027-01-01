@@ -147,7 +147,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <button id="atras" class="redondo" aria-label="Retroceder unos 10 segundos"><svg viewBox="0 0 24 24"><path d="M4.5 8A9 9 0 1 0 12 4H8M10.5 1.5 8 4l2.5 2.5"/><text x="12" y="16">10</text></svg></button>
 <button id="play" class="redondo" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path class="p1" d="M8 5v14l11-7z"/><path class="p2" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
 <button id="adelante" class="redondo" aria-label="Adelantar unos 10 segundos"><svg viewBox="0 0 24 24"><path d="M19.500 8A9 9 0 1 1 12 4h4M13.500 1.5 16 4l-2.500 2.500"/><text x="12" y="16">10</text></svg></button>
-<label class="sueno" title="Temporizador de apagado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 10v4l3 2M9 2h6M12 2v4"/></svg><span id="dormirTexto"></span><select id="dormir" aria-label="Temporizador de apagado"><option value="0">Sin apagado</option><option value="cap">Al terminar el capítulo</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
+<label class="sueno" title="Temporizador de apagado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M3 16h18M21 19v-7a2 2 0 0 0-2-2h-8v6M7 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg><span id="dormirTexto"></span><select id="dormir" aria-label="Temporizador de apagado"><option value="0">Sin apagado</option><option value="cap">Al terminar el capítulo</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
 </div>
 </footer>
 <dialog id="panel" aria-labelledby="tPanel">
@@ -947,7 +947,8 @@ function irEnCapitulo(seg){
  soltar(false);ir(n);
 }
 function posicionar(){
- window.__atril?.avisar();
+ // El APK anterior no tiene avisar(): sin el "?." la voz se quedaba muda.
+ window.__atril?.avisar?.();
  if(!sesion?.setPositionState||!fondo.getAttribute('src'))return;
  const p=progresoCapitulo();if(p?.dur>0)try{sesion.setPositionState({duration:p.dur,position:p.pos,playbackRate:1})}catch(e){}
 }
