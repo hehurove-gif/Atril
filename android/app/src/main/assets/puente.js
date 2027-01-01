@@ -21,11 +21,13 @@
   const $ = id => document.getElementById(id);
   const sonando = () => !!$('play')?.classList.contains('on');
   const avisar = () => {
-    const cap = $('cap');
+    const cap = $('cap'), p = window.progresoCapitulo?.();
+    if (p) N.progreso?.(Math.round(p.pos * 1000), Math.round(p.dur * 1000));
     N.estado(sonando(), $('titulo')?.textContent || 'Atril', cap?.selectedOptions[0]?.textContent || '');
   };
 
   window.__atril = {
+    avisar,
     voces(lista) { voces = lista; tts.onvoiceschanged?.() },
     voz(id, evento, indice) {
       const u = cola.get(id);
@@ -52,6 +54,7 @@
       else if (a === 'pause' && sonando()) $('play').click();
       else if (a === 'atras' || a === 'adelante') $(a).click();
       else if (a === 'idea') $('guardar').click();
+      else if (a.startsWith('ir:')) window.irEnCapitulo?.(a.slice(3) / 1000);
       else if (a === 'capAnterior') window.otroCapitulo?.(-1);
       else if (a === 'capSiguiente') window.otroCapitulo?.(1);
     },

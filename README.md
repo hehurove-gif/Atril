@@ -37,7 +37,7 @@ Si dos dispositivos cambian el mismo libro, gana el cambio más reciente (las id
 
 ## Segundo plano y notificaciones
 
-Mientras lee, Atril reproduce un audio casi mudo para que el teléfono muestre los controles en las notificaciones y en la pantalla bloqueada: pausa, ±10 segundos y capítulo anterior o siguiente (cuáles se ven depende del teléfono). Al volver a la app, la vista salta a lo que está sonando.
+Mientras lee, Atril reproduce un audio casi mudo para que el teléfono muestre los controles en las notificaciones y en la pantalla bloqueada: pausa, ±10 segundos y capítulo anterior o siguiente (cuáles se ven depende del teléfono). La barra muestra el avance del capítulo actual, con tiempos estimados. Al volver a la app, la vista salta a lo que está sonando.
 
 Que la voz siga con la pantalla apagada depende del navegador y del sistema: la voz del navegador no está pensada para eso y algunos teléfonos la cortan. En ese caso, al volver a Atril retoma donde iba.
 

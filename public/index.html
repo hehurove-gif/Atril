@@ -763,7 +763,7 @@ function marcar(){
  else for(const [n,x,y,w,h] of libro.rects[i]){const e=caja(n,x,y,w,h,'hl');primero||=e}
  seguir(primero);
  $('barra').value=i;$('resta').textContent='-'+minutos(libro.largo-libro.acum[i]);
- guardarPos();fichar();
+ guardarPos();fichar();posicionar();
 }
 const regla=document.createElement('canvas').getContext('2d');regla.font='100px serif';
 function marcarPalabra(c){
@@ -919,7 +919,7 @@ function audioMudo(){
 const fondo=new Audio(),sesion=navigator.mediaSession;let mudo=null,fichaSesion='';fondo.loop=true;
 function sesionSuena(){
  if(!fondo.getAttribute('src'))fondo.src=mudo||=audioMudo();
- fondo.play().catch(()=>{});if(sesion){sesion.playbackState='playing';fichar()}
+ fondo.play().catch(()=>{});if(sesion){sesion.playbackState='playing';fichar();posicionar()}
 }
 function sesionPausa(){fondo.pause();if(sesion)sesion.playbackState='paused'}
 function sesionCierra(){fondo.pause();fondo.removeAttribute('src');fondo.load();fichaSesion='';if(sesion){sesion.metadata=null;sesion.playbackState='none'}}
@@ -930,12 +930,33 @@ function fichar(){
  if(fichaSesion===titulo+'|'+capitulo)return;fichaSesion=titulo+'|'+capitulo;
  sesion.metadata=new MediaMetadata({title:titulo,artist:capitulo,album:'Atril',artwork:[{src:'icono-192.png',sizes:'192x192',type:'image/png'}]});
 }
+// La barra de la notificación es la del capítulo, no la del libro. Los segundos se estiman con la velocidad actual.
+function tramoCapitulo(){
+ let k=-1;libro.lista.forEach((c,n)=>{if(c.i<=i)k=n});
+ const ini=k<0?0:libro.lista[k].i,fin=libro.lista[k+1]?.i??libro.frases.length;
+ return {ini,fin,a:libro.acum[ini],b:libro.acum[fin]??libro.largo,ritmo:cps*$('vel').value};
+}
+function progresoCapitulo(){
+ if(!libro)return null;const c=tramoCapitulo(),dur=(c.b-c.a)/c.ritmo;
+ return {dur,pos:Math.max(0,Math.min(dur,(libro.acum[i]+desde-c.a)/c.ritmo))};
+}
+// Al arrastrar la barra de la notificación se salta a la frase de ese momento del capítulo.
+function irEnCapitulo(seg){
+ if(!libro)return;const c=tramoCapitulo(),meta=c.a+seg*c.ritmo;let n=c.ini;
+ while(n+1<c.fin&&libro.acum[n+1]<=meta)n++;
+ soltar(false);ir(n);
+}
+function posicionar(){
+ window.__atril?.avisar();
+ if(!sesion?.setPositionState||!fondo.getAttribute('src'))return;
+ const p=progresoCapitulo();if(p?.dur>0)try{sesion.setPositionState({duration:p.dur,position:p.pos,playbackRate:1})}catch(e){}
+}
 function otroCapitulo(paso){
  if(!libro)return;const l=libro.lista;let k=0;l.forEach((c,n)=>{if(c.i<=i)k=n});
  const c=l[Math.max(0,Math.min(l.length-1,k+paso))];if(c){soltar(false);ir(c.i)}
 }
 for(const [accion,fn] of Object.entries({play:()=>{if(libro&&!sonando)tocar()},pause:()=>parar(),stop:()=>parar(),
- seekbackward:()=>$('atras').click(),seekforward:()=>$('adelante').click(),previoustrack:()=>otroCapitulo(-1),nexttrack:()=>otroCapitulo(1)}))
+ seekbackward:()=>$('atras').click(),seekforward:()=>$('adelante').click(),previoustrack:()=>otroCapitulo(-1),nexttrack:()=>otroCapitulo(1),seekto:d=>irEnCapitulo(d.seekTime)}))
  try{sesion?.setActionHandler(accion,fn)}catch(e){}
 async function encendida(){try{candado=await navigator.wakeLock.request('screen')}catch(e){}}
 // Al volver a la app: retoma la voz si el sistema la cortó y lleva la vista a lo que suena.

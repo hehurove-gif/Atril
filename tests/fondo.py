@@ -38,6 +38,10 @@ def correr():
         ev('acciones.nexttrack()'); pg.wait_for_timeout(200)
         revisa('capítulo siguiente', ev('navigator.mediaSession.metadata.artist') == 'Capítulo 2' and 'Capítulo 2' in ev('said.at(-1).text'),
                ev('said.at(-1).text'))
+        p = ev('progresoCapitulo()'); largo = ev('libro.largo/(cps*1)')
+        revisa('la barra es la del capítulo', 0 <= p['pos'] <= p['dur'] < largo / 2, (p, largo))
+        ev(f"acciones.seekto({{seekTime:{p['dur'] / 2}}})"); pg.wait_for_timeout(200)
+        revisa('arrastrar la barra salta dentro del capítulo', 15 <= ev('i') - ev('libro.lista[1].i') <= 25 and ev('navigator.mediaSession.metadata.artist') == 'Capítulo 2', (ev('i'), ev('libro.lista[1].i')))
         antes = ev('i'); ev('acciones.seekforward()'); pg.wait_for_timeout(200)
         revisa('adelantar 10 s', ev('i') > antes, (antes, ev('i')))
         ev('acciones.previoustrack()'); pg.wait_for_timeout(200)
