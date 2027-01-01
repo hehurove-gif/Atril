@@ -64,6 +64,15 @@ def correr():
         r = capitulos(pg, bueno, 'bueno')
         revisa('se respeta un índice del PDF con nombres', len(r) == 4 and r[0].startswith('El regreso'), r)
 
+        sub = [cuerpo((t, 18), ('Objetivo', 18), ('Problema', 18)) for t in NOMBRES]
+        r = capitulos(pg, libro('subtitulos.pdf', sub), 'subtitulos')
+        revisa('los subtítulos repetidos no son capítulos', len(r) == 4 and 'El regreso' in r[0], r)
+        prosa = [cuerpo(f'CAPÍTULO {n + 1}', 'x') + ['capítulo 7.', 'Capítulo 8. Lo mismo pasaba cuando él,'] for n in range(4)]
+        r = capitulos(pg, libro('prosa.pdf', prosa), 'prosa')
+        revisa('una frase que menciona un capítulo no cuenta', len(r) == 4 and not any('7' in t or '8' in t for t in r), r)
+        sueltos = [cuerpo(p, t.lower()) for p, t in zip(['uno', 'dos', 'tres', 'cuatro'], NOMBRES)]
+        r = capitulos(pg, libro('sueltos.pdf', sueltos), 'sueltos')
+        revisa('número en palabras solo en su renglón', len(r) == 4 and all(t.lower() in r[n].lower() for n, t in enumerate(NOMBRES)), r)
         print('Correcciones a mano')
         abrir(pg, 'bueno')
         lista = lambda: pg.eval_on_selector_all('#cap option', 'o=>o.map(x=>x.textContent)')

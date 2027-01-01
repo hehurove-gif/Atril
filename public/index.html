@@ -181,6 +181,12 @@ const leerDato=k=>{try{const v=localStorage.getItem(k);return v===null?null:+v}c
 let doc=null,obs=null,desde=0,pila=[];
 
 // Salta portada, página legal e índice. Es una estimación: se corrige con "El libro empieza aquí".
+function sinRepetidos(lista){
+ const veces={};for(const c of lista){const q=llaveTitulo(c.t);veces[q]=(veces[q]||0)+1}
+ const r=[];
+ for(const c of lista){const q=llaveTitulo(c.t);if(veces[q]<3&&(!r.length||llaveTitulo(r.at(-1).t)!==q))r.push(c)}
+ return r.length>=2?r:lista;
+}
 function buscarInicio(frases,paginas,caps){
  const limite=Math.max(12,Math.ceil(paginas.length*.15));
  const pagDe=k=>paginas.reduce((r,ini,n)=>ini<=k?n:r,0);
@@ -269,6 +275,8 @@ function capitulosNumerados(hojas,paginas,med,total){
  const caps=new Map(),sueltos=new Map();let anterior=0;
  hojas.forEach(({lineas,inicios},n)=>lineas.forEach((l,k)=>{
   const t=l.t.trim(),m=t.match(ENCABEZADO),i=Math.min(inicios[k],total-1);
+  // En minúscula, o con un nombre que queda a medias, es una frase que cayó al inicio del renglón.
+  if(m&&(/^\p{Ll}/u.test(t)||(m[2]&&(/[,;-]$/.test(t)||(k>3&&l.h<med*1.1&&t!==t.toUpperCase())))))return;
   if(!m){if(SUELTO.test(t)&&(!/parte/i.test(t)||t===t.toUpperCase()))sueltos.set(t.replace(/[\s.·:]+$/,'').toLowerCase(),{t:t.replace(/[\s.·:]+$/,''),i});return}
   const num=/^(\d+|[ivxlc]+)$/i.test(m[1])?m[1].toUpperCase():String(ordinal(m[1])||anterior+1);
   anterior=+num||anterior+1;
@@ -282,6 +290,17 @@ function capitulosNumerados(hojas,paginas,med,total){
   // Si el número se repite (índice y cuerpo), vale la última aparición.
   caps.set(num,{t:`Capítulo ${num}${nombre.length?' · '+nombre.join(' '):''}`,i});
  }));
+ if(caps.size<3){
+  const palabras=[];
+  hojas.forEach(({lineas,inicios},n)=>lineas.slice(0,6).forEach((l,k)=>{
+   const t=l.t.trim(),num=ordinal(t),previo=palabras.at(-1)?.num||0;
+   // Deben venir en orden (se tolera que el OCR pierda uno).
+   if(!/^(uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince)$/i.test(t)||num<=previo||num>previo+2)return;
+   const junto=lineas.slice(k+1,k+3).map(x=>x.t.trim()).filter(x=>x.length>2&&x.length<50).join(' ').toLowerCase();
+   palabras.push({num,t:`Capítulo ${num}${junto?' · '+junto[0].toUpperCase()+junto.slice(1):''}`,i:Math.min(inicios[k],total-1)});
+  }));
+  if(palabras.length>=3)return [...sueltos.values(),...palabras.map(({t,i})=>({t,i}))].sort((a,b)=>a.i-b.i);
+ }
  return caps.size<3?[]:[...sueltos.values(),...caps.values()].sort((a,b)=>a.i-b.i);
 }
 async function analizar(pdf,avance){
@@ -357,8 +376,9 @@ async function analizar(pdf,avance){
   const indice=paginasIndice(hojas),numerados=capitulosNumerados(hojas.filter((h,n)=>!indice.has(n)),paginas,med,frases.length),impresos=capitulosDelIndice(hojas,indice,med,frases.length);
   lista=impresos.length>numerados.length?impresos:numerados;
   // Por tamaño de letra, sin contar los renglones del propio índice.
-  if(lista.length<2)lista=caps.filter(c=>c.i<frases.length&&![...indice].some(n=>c.i>=paginas[n]&&c.i<(paginas[n+1]??frases.length)));
+  if(lista.length<2)lista=caps.filter(c=>c.i<frases.length&&!/^\d+[.)]?$/.test(c.t)&&!/^cap[ií]tulo\b/u.test(c.t)&&![...indice].some(n=>c.i>=paginas[n]&&c.i<(paginas[n+1]??frases.length)));
  }
+ lista=sinRepetidos(lista);
  if(!lista.length)for(let n=0;n<paginas.length;n+=10)lista.push({t:`Páginas ${n+1} a ${Math.min(n+10,paginas.length)}`,i:paginas[n]});
  lista.sort((a,b)=>a.i-b.i);
  if(lista[0].i>0)lista.unshift({t:'Portada y preliminares',i:0});
