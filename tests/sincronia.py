@@ -43,6 +43,18 @@ def correr():
         revisa('reemplazar un archivo llega al otro dispositivo', 'corregida' in m.inner_text('#texto'), m.inner_text('#texto'))
         volver(m)
 
+        print('Ideas de dos dispositivos')
+        subir(a, archivo('ideas.txt', ' '.join(f'Idea número {n}.' for n in range(20)))); sync(a); sync(m)
+        abrir(a, 'ideas'); abrir(m, 'ideas')
+        a.evaluate('ir(3);guardarIdea(0)'); m.evaluate('ir(9);guardarIdea(0)')
+        for d in (a, m, a):
+            sync(d)
+        pares = [d.evaluate('marcadores().map(x=>x.i)') for d in (a, m)]
+        revisa('no se pisan', pares == [[3, 9], [3, 9]], pares)
+        a.evaluate("cambiarIdea(libro.nombre,{...marcadores()[0],x:1})"); sync(a); sync(m)
+        revisa('borrar llega al otro', m.evaluate('marcadores().map(x=>x.i)') == [9], m.evaluate('marcadores()'))
+        volver(a); volver(m)
+
         ca.set_offline(True)
         a.locator('.libro', has=a.locator('h2:text-is("cambia")')).locator('button.quitar').click() if 'cambia' in titulos(a) else None
         a.wait_for_timeout(500); ca.set_offline(False); sync(a); sync(m)

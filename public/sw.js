@@ -1,5 +1,5 @@
 // Permite instalar Atril y abrirlo sin conexión. Los libros ya viven en IndexedDB.
-const CACHE='atril-8';
+const CACHE='atril-9';
 const LIBS=['pdf.js/3.11.174/pdf.min.js','pdf.js/3.11.174/pdf.worker.min.js','jszip/3.10.1/jszip.min.js'].map(r=>'https://cdnjs.cloudflare.com/ajax/libs/'+r);
 const PROPIOS=['./','manifest.webmanifest','icono.svg','icono-192.png','icono-512.png','sync.js','dic-en.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll([...PROPIOS,...LIBS])).then(()=>self.skipWaiting())));

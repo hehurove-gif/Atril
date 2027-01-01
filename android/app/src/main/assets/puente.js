@@ -51,6 +51,7 @@
       if (a === 'play' && !sonando()) $('play').click();
       else if (a === 'pause' && sonando()) $('play').click();
       else if (a === 'atras' || a === 'adelante') $(a).click();
+      else if (a === 'idea') $('guardar').click();
       else if (a === 'capAnterior') window.otroCapitulo?.(-1);
       else if (a === 'capSiguiente') window.otroCapitulo?.(1);
     },

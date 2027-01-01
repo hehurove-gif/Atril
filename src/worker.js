@@ -3,6 +3,19 @@ import { DurableObject } from 'cloudflare:workers';
 
 const MAX_ARCHIVO = 40 * 1024 * 1024, TROZO = 1024 * 1024;
 const json = (datos, status = 200) => Response.json(datos, { status, headers: { 'cache-control': 'no-store' } });
+// Las ideas guardadas se unen una por una: gana el cambio más reciente de cada idea.
+function unirIdeas(a, b) {
+  const todas = new Map();
+  for (const texto of [a, b]) {
+    let lista = [];
+    try { lista = JSON.parse(texto) || [] } catch (e) {}
+    for (const m of lista) {
+      const k = m.k || 'i' + m.i, previa = todas.get(k);
+      if (!previa || (m.f || 0) >= (previa.f || 0)) todas.set(k, { ...m, k });
+    }
+  }
+  return todas.size ? JSON.stringify([...todas.values()].sort((x, y) => x.i - y.i || (x.k < y.k ? -1 : 1))) : null;
+}
 const resumen = async t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 
 export default {
@@ -64,7 +77,8 @@ export class Biblioteca extends DurableObject {
       const f = this.fila(nombre);
       if (f?.borrado && !(meta?.agregado > f.borrado)) return json({ ok: false });
       const previo = JSON.parse(f?.estado || 'null');
-      const nuevo = !previo || (estado?.t || 0) > (previo.t || 0) ? estado : previo;
+      let nuevo = !previo || (estado?.t || 0) > (previo.t || 0) ? estado : previo;
+      if (nuevo) nuevo = { ...nuevo, marc: unirIdeas(previo?.marc, estado?.marc) };
       // La ficha de una versión anterior no pisa a la nueva. Si cambió el contenido, el archivo guardado ya no sirve.
       const antes = JSON.parse(f?.meta || 'null');
       const vigente = !meta || (antes && (meta.agregado || 0) < (antes.agregado || 0)) ? antes : meta;

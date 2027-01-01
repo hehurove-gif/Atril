@@ -8,9 +8,13 @@ Puedes añadir varios archivos a la vez: aparecen en la biblioteca y abres el qu
 
 Los libros guardados permanecen en este navegador mediante almacenamiento local y, si activas la sincronización, también en tu propio Worker. Un PDF debe tener texto seleccionable. De EPUB, DOCX y HTML se lee solo el texto, sin imágenes. No abre EPUB con DRM ni MOBI/AZW.
 
-También puedes pegar un texto para escucharlo y añadir una nota a cada marcador. La velocidad llega a 4x, aunque algunas voces del navegador la limitan por su cuenta.
+También puedes pegar un texto para escucharlo. La velocidad llega a 4x, aunque algunas voces del navegador la limitan por su cuenta.
 
 En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que la voz omita citas, direcciones web o paréntesis. El texto en pantalla no cambia.
+
+### Mis ideas
+
+El marcador de arriba guarda lo que acaba de sonar (la frase actual y las dos anteriores) sin pausar; en la app de Android también está en la notificación. Al tocar una frase puedes guardar solo esa. En **Mis ideas** las vuelves a escuchar, les pones nota, ajustas dónde empiezan, las compartes o las borras.
 
 ### Zoom
 
@@ -29,7 +33,7 @@ Pensado para una sola persona. Comparte libros, avance, marcadores, capítulos p
 1. Define una contraseña larga como secreto del Worker: en el panel de Cloudflare, **Workers & Pages → atril → Settings → Variables and Secrets** (tipo *Secret*, nombre `ATRIL_CLAVE`), o con `npx wrangler secret put ATRIL_CLAVE`.
 2. En cada dispositivo abre **Sincronizar dispositivos** en la biblioteca y escribe la contraseña.
 
-Si dos dispositivos cambian el mismo libro, gana el cambio más reciente. Cada archivo puede pesar hasta 40 MB. En local, pon `ATRIL_CLAVE="..."` en un archivo `.dev.vars`.
+Si dos dispositivos cambian el mismo libro, gana el cambio más reciente (las ideas guardadas se juntan, no se pisan). Cada archivo puede pesar hasta 40 MB. En local, pon `ATRIL_CLAVE="..."` en un archivo `.dev.vars`.
 
 ## Segundo plano y notificaciones
 
