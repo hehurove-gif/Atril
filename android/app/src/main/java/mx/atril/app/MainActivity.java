@@ -275,6 +275,10 @@ public class MainActivity extends Activity implements VozService.Oyente {
             runOnUiThread(() -> { if (voz != null) voz.estado(suena, titulo, capitulo); });
         }
 
+        @JavascriptInterface public void progreso(double posicion, double duracion) {
+            runOnUiThread(() -> { if (voz != null) voz.progreso((long) posicion, (long) duracion); });
+        }
+
         @JavascriptInterface public void listo() {
             runOnUiThread(() -> { if (voz != null) voz.escuchar(MainActivity.this); });
         }

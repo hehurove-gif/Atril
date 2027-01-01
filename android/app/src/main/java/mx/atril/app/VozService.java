@@ -45,6 +45,7 @@ public class VozService extends Service {
     private Oyente oyente;
     private TextToSpeech tts;
     private boolean lista, sonando;
+    private long posicion, duracion;
     private MediaSession sesion;
     private PowerManager.WakeLock candado;
     private AudioFocusRequest foco;
@@ -64,6 +65,8 @@ public class VozService extends Service {
             @Override public void onSkipToPrevious() { pedir("capAnterior"); }
             @Override public void onFastForward() { pedir("adelante"); }
             @Override public void onRewind() { pedir("atras"); }
+            @Override public void onSeekTo(long ms) { pedir("ir:" + ms); }
+            @Override public void onCustomAction(String accion, android.os.Bundle extras) { guardarIdea(); }
         });
 
         candado = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "atril:voz");
@@ -111,6 +114,12 @@ public class VozService extends Service {
         if (oyente != null) oyente.accion(accion);
     }
 
+    private void guardarIdea() {
+        if (oyente == null) return;
+        pedir("idea");
+        android.widget.Toast.makeText(this, "Idea guardada", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
     private void enviarVoces() {
         if (oyente == null || tts.getVoices() == null) return;
         JSONArray lista = new JSONArray();
@@ -148,6 +157,12 @@ public class VozService extends Service {
         if (lista) tts.stop();
     }
 
+    /** Avance dentro del capítulo, en milisegundos; llega justo antes de estado(). */
+    void progreso(long ms, long total) {
+        posicion = ms;
+        duracion = total;
+    }
+
     void estado(boolean suena, String titulo, String capitulo) {
         AudioManager audio = getSystemService(AudioManager.class);
         if (suena && !sonando) {
@@ -162,14 +177,17 @@ public class VozService extends Service {
         sesion.setActive(true);
         sesion.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, titulo)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, capitulo).build());
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, capitulo)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, duracion > 0 ? duracion : -1).build());
         // Android 13 o posterior dibuja los botones a partir de este estado.
         sesion.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                         | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS
-                        | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD)
+                        | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD
+                        | PlaybackState.ACTION_SEEK_TO)
+                .addCustomAction("idea", "Guardar idea", R.drawable.marca)
                 .setState(suena ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
-                        PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                        duracion > 0 ? posicion : PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
                 .build());
 
         Notification n = notificacion(titulo, capitulo);
@@ -200,6 +218,10 @@ public class VozService extends Service {
                         ? boton(android.R.drawable.ic_media_pause, "Pausar", PlaybackState.ACTION_PAUSE)
                         : boton(android.R.drawable.ic_media_play, "Leer", PlaybackState.ACTION_PLAY))
                 .addAction(boton(android.R.drawable.ic_media_ff, "Adelante", PlaybackState.ACTION_FAST_FORWARD))
+                .addAction(new Notification.Action.Builder(
+                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.marca), "Guardar idea",
+                        PendingIntent.getService(this, 1, new Intent(this, VozService.class).setAction("idea"),
+                                PendingIntent.FLAG_IMMUTABLE)).build())
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(sesion.getSessionToken())
                         .setShowActionsInCompactView(0, 1, 2))
@@ -209,7 +231,8 @@ public class VozService extends Service {
     @Override
     public int onStartCommand(Intent i, int flags, int startId) {
         String a = i == null ? null : i.getAction();
-        if (String.valueOf(PlaybackState.ACTION_PLAY).equals(a)) pedir("play");
+        if ("idea".equals(a)) guardarIdea();
+        else if (String.valueOf(PlaybackState.ACTION_PLAY).equals(a)) pedir("play");
         else if (String.valueOf(PlaybackState.ACTION_PAUSE).equals(a)) pedir("pause");
         else if (String.valueOf(PlaybackState.ACTION_REWIND).equals(a)) pedir("atras");
         else if (String.valueOf(PlaybackState.ACTION_FAST_FORWARD).equals(a)) pedir("adelante");

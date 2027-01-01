@@ -6,6 +6,15 @@ const quitarDato = k => { try { localStorage.removeItem(k) } catch (e) {} };
 const jsonDe = (t, porDefecto) => { try { return JSON.parse(t) ?? porDefecto } catch (e) { return porDefecto } };
 let clave = leer('clave'), cola = Promise.resolve(), pendiente = null;
 
+// Une dos listas de ideas: por cada una gana su cambio más reciente, así ningún dispositivo pisa al otro.
+const unirIdeas = (a, b) => {
+  const todas = new Map();
+  for (const m of [...jsonDe(a, []), ...jsonDe(b, [])]) {
+    const k = m.k || 'i' + m.i, previa = todas.get(k);
+    if (!previa || (m.f || 0) >= (previa.f || 0)) todas.set(k, { ...m, k });
+  }
+  return todas.size ? JSON.stringify([...todas.values()].sort((x, y) => x.i - y.i || (x.k < y.k ? -1 : 1))) : null;
+};
 const aviso = t => { $('sincEstado').textContent = t };
 async function api(ruta, opciones = {}) {
   const r = await fetch('api/' + ruta, { ...opciones, headers: { authorization: 'Bearer ' + encodeURIComponent(clave) } });
@@ -18,6 +27,7 @@ const estadoDe = n => {
   return e;
 };
 function aplicar(n, e) {
+  e.marc = unirIdeas(leer('marc:' + n), e.marc);
   for (const p of PARTES) e[p] == null ? quitarDato(p + ':' + n) : poner(p + ':' + n, e[p]);
   poner('t:' + n, e.t);
   // Si es el libro abierto y no está sonando, se salta al lugar nuevo.
@@ -74,13 +84,19 @@ async function vuelta() {
     }
     if (!l && r.tieneArchivo) await db('readwrite', s => s.put({ ...r.meta, nombre: r.nombre, nube: true }, 'meta:' + r.nombre));
     if (r.estado && r.estado.t > (+leer('t:' + r.nombre) || 0)) aplicar(r.nombre, r.estado);
+    else if (r.estado?.marc) {
+      const unidas = unirIdeas(r.estado.marc, leer('marc:' + r.nombre));
+      poner('marc:' + r.nombre, unidas);
+      if (libro?.nombre === r.nombre) listarMarcas();
+    }
   }
 
   for (const [nombre, l] of locales) {
     const r = remotos.get(nombre), estado = estadoDe(nombre);
     if (r?.borrado && r.borrado >= (l.agregado || 0)) continue;
     const nueva = !!r && !r.borrado && reemplaza(l, r.meta);
-    if (nueva || !r || r.borrado || estado.t > (r.estado?.t || 0)) await subirLibro(nombre, ficha(l), estado);
+    const ideasNuevas = !!estado.marc && estado.marc !== unirIdeas(r?.estado?.marc, null);
+    if (nueva || !r || r.borrado || ideasNuevas || estado.t > (r.estado?.t || 0)) await subirLibro(nombre, ficha(l), estado);
     if (l.nube || (r?.tieneArchivo && !nueva)) continue;
     const reg = await db('readonly', s => s.get('libro:' + nombre));
     if (!reg) continue;
