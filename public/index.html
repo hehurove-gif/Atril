@@ -145,6 +145,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <dialog id="panel" aria-labelledby="tPanel">
 <div class="titular"><h2 id="tPanel">Índice y opciones</h2><button id="cerrarPanel" aria-label="Cerrar">✕</button></div>
 <label class="campo">Capítulo<select id="cap" aria-label="Capítulo"></select></label>
+<div class="fila"><button id="quitarCap">Quitar este capítulo</button><button id="restaurarCaps" hidden>Recuperar quitados</button></div>
 <select id="marcas" aria-label="Marcadores" hidden></select>
 <div class="fila pags"><button id="pagAnt" aria-label="Página anterior">‹</button><label>Pág. <input id="pag" type="number" inputmode="numeric" min="1"> <span id="total"></span></label><button id="pagSig" aria-label="Página siguiente">›</button><button id="inicio" title="Ir al comienzo del libro" aria-label="Ir al comienzo del libro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 9 12l9 7z"/></svg><span>Comienzo</span></button></div>
 <label class="campo">Voz<select id="voz" aria-label="Voz"></select></label>
@@ -193,7 +194,7 @@ function buscarInicio(frases,paginas,caps){
  for(let n=desdePag;n<Math.min(limite,paginas.length);n++)if(texto(n).length>600)return paginas[n];
  return 0;
 }
-const NUM=/^(cap[ií]tulo|chapter|parte|libro)\s*(\d+|[ivxlc]+|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|primer[oa]?|segund[oa])(?![\p{L}\d])/iu;
+const NUM=/^(cap[ií]tulo|chapter|parte|libro)\s*(\d+|[ivxlc]+|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[eé]ptim[oa]|octav[oa]|noven[oa]|d[eé]cim[oa])(?![\p{L}\d])/iu;
 const SECCION=/^(pr[oó]logo|prefacio|introducci[oó]n|ep[ií]logo)(?![\p{L}])/iu, SOLO=/^([IVXLC]{1,7}|\d{1,3})\.?$/;
 // Devuelve 'num' (capítulo numerado), 'titulo' (letra grande) o nada.
 function tipoTitulo(l,med,repetido){
@@ -220,18 +221,60 @@ async function leerIndice(pdf,paginas,rects){
 }
 // Libros con "CAPÍTULO N": esos encabezados mandan y no se adivina por el tamaño de letra.
 // Tolera fallos comunes del OCR en la palabra y en el número ("CNPÍTULO", "CAPÍTULO $").
-const ENCABEZADO=/^c[a-z]?p[ií1lf]?tulo\s+(\d{1,3}|[ivxlc]{1,7}|[$sil|o]{1,2})\s*[.:·-]*$/i;
+// También acepta el número en palabras y el nombre en el mismo renglón: "Capítulo 3: La carta".
+const ENCABEZADO=/^(?:c[a-z]?p[ií1lf]?tulo|chapter)\s+(\d{1,3}|[ivxlc]{1,7}|[$sil|o]{1,2}|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[eé]ptim[oa]|octav[oa]|noven[oa]|d[eé]cim[oa])(?![\p{L}\d])\s*(?:[.:·—–-]+\s*(.{0,60}?))?\s*$/iu;
 const SUELTO=/^((primera|segunda|tercera|cuarta|quinta) parte|introducci[oó]n|pr[oó]logo|prefacio|ep[ií]logo)[\s.·:]*$/i;
+const ORDINALES=[/^(uno|primer)/,/^(dos|segund)/,/^(tres|tercer)/,/^(cuatro|cuart)/,/^(cinco|quint)/,/^(seis|sext)/,/^(siete|s[eé]ptim)/,/^(ocho|octav)/,/^(nueve|noven)/,/^(diez|d[eé]cim)/,/^once/,/^doce/,/^trece/,/^catorce/,/^quince/];
+const ordinal=t=>ORDINALES.findIndex(r=>r.test(t.toLowerCase()))+1;
+const llaveTitulo=t=>t.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+// Renglón de un índice impreso: "La carta ........ 45" o "La carta 45".
+const ENTRADA=/^(.*\p{L}.*?)(?:\s*(?:[.·…]\s?){2,}\s*|\s+)(\d{1,4})$/u;
+function paginasIndice(hojas){
+ const r=new Set(),limite=Math.max(20,Math.ceil(hojas.length*.15));
+ const entradas=h=>h.lineas.filter(l=>ENTRADA.test(l.t.trim())).length;
+ for(let n=0;n<Math.min(limite,hojas.length);n++){
+  const {lineas}=hojas[n];
+  const titulo=lineas.slice(0,4).some(l=>/^\s*([ií]ndice|contenidos?|tabla de contenidos?|sumario)\s*$/i.test(l.t));
+  if(titulo||(r.has(n-1)&&entradas(hojas[n])>=Math.max(3,lineas.length*.5)))r.add(n);
+ }
+ return r;
+}
+// Usa el índice impreso: busca cada nombre, en orden, en las páginas que siguen.
+function capitulosDelIndice(hojas,indice,med,total){
+ if(!indice.size)return [];
+ const nombres=[];
+ for(const n of indice)for(const l of hojas[n].lineas){
+  const m=l.t.trim().match(ENTRADA);if(!m)continue;
+  const t=m[1].replace(/(\s*[.·…]){2,}\s*$/,'').trim();
+  if(llaveTitulo(t).length>=4)nombres.push(t);
+ }
+ const cuerpo=[];
+ for(let n=Math.max(...indice)+1;n<hojas.length;n++)hojas[n].lineas.forEach((l,k)=>{
+  const llave=llaveTitulo(l.t);
+  // Solo renglones que parecen encabezado: arriba de la página, letra grande o mayúsculas.
+  if(llave.length>=4&&l.t.trim().length<90&&(k<4||l.h>med*1.15||l.t===l.t.toUpperCase()))cuerpo.push({llave,i:Math.min(hojas[n].inicios[k],total-1)});
+ });
+ const r=[];let desde=0;
+ for(const t of nombres){
+  // El índice puede decir "Capítulo 2. La carta" y el cuerpo solo "La carta".
+  const llaves=[llaveTitulo(t),llaveTitulo(t.replace(/^(cap[ií]tulo\s+)?(\d+|[ivxlc]+)[.:)\s-]+/i,''))].filter(x=>x.length>=4);
+  const k=cuerpo.findIndex((c,j)=>j>=desde&&llaves.some(q=>c.llave===q||(q.startsWith(c.llave)&&c.llave.length>=q.length*.6)));
+  if(k>=0){r.push({t,i:cuerpo[k].i});desde=k+1}
+ }
+ return r.length>=3&&r.length>=nombres.length/2?r:[];
+}
+// Algunos escáneres crean un índice que solo dice "Página 1, Página 2…" o nombres de imagen.
+const BASURA=/^(– )*((p[aá]g(ina)?|page|scan|img|image)[\s._-]*\d+|.*\.(jpe?g|png|tiff?|pdf))$/i;
 function capitulosNumerados(hojas,paginas,med,total){
  const caps=new Map(),sueltos=new Map();let anterior=0;
  hojas.forEach(({lineas,inicios},n)=>lineas.forEach((l,k)=>{
   const t=l.t.trim(),m=t.match(ENCABEZADO),i=Math.min(inicios[k],total-1);
   if(!m){if(SUELTO.test(t)&&(!/parte/i.test(t)||t===t.toUpperCase()))sueltos.set(t.replace(/[\s.·:]+$/,'').toLowerCase(),{t:t.replace(/[\s.·:]+$/,''),i});return}
-  const num=/^(\d+|[ivxlc]+)$/i.test(m[1])?m[1].toUpperCase():String(anterior+1);
+  const num=/^(\d+|[ivxlc]+)$/i.test(m[1])?m[1].toUpperCase():String(ordinal(m[1])||anterior+1);
   anterior=+num||anterior+1;
   // El nombre va en los renglones de abajo, con letra más grande o en mayúsculas.
-  const nombre=[];
-  for(const x of lineas.slice(k+1,k+4)){
+  const nombre=m[2]?.trim()?[m[2].trim()]:[];
+  for(const x of nombre.length?[]:lineas.slice(k+1,k+4)){
    const u=x.t.trim(),destaca=x.h>med*1.15||(u===u.toUpperCase()&&/\p{Lu}{3}/u.test(u));
    if(u.length<60&&(destaca||(!nombre.length&&!/[.,;]$/.test(u)&&u.length<40)))nombre.push(u);else break;
    if(!destaca)break;
@@ -309,13 +352,17 @@ async function analizar(pdf,avance){
  });
  cerrar();
  if(!frases.length)return null;
- let lista=await leerIndice(pdf,paginas,rects);
- if(lista.length<2)lista=capitulosNumerados(hojas,paginas,med,frases.length);
- if(lista.length<2)lista=caps.filter(c=>c.i<frases.length);
+ let lista=(await leerIndice(pdf,paginas,rects)).filter(c=>!BASURA.test(c.t));
+ if(lista.length<2){
+  const indice=paginasIndice(hojas),numerados=capitulosNumerados(hojas.filter((h,n)=>!indice.has(n)),paginas,med,frases.length),impresos=capitulosDelIndice(hojas,indice,med,frases.length);
+  lista=impresos.length>numerados.length?impresos:numerados;
+  // Por tamaño de letra, sin contar los renglones del propio índice.
+  if(lista.length<2)lista=caps.filter(c=>c.i<frases.length&&![...indice].some(n=>c.i>=paginas[n]&&c.i<(paginas[n+1]??frases.length)));
+ }
  if(!lista.length)for(let n=0;n<paginas.length;n+=10)lista.push({t:`Páginas ${n+1} a ${Math.min(n+10,paginas.length)}`,i:paginas[n]});
  lista.sort((a,b)=>a.i-b.i);
  if(lista[0].i>0)lista.unshift({t:'Portada y preliminares',i:0});
- return {v:3,frases,rects,dims,paginas,caps:lista,inicio:buscarInicio(frases,paginas,lista)};
+ return {v:4,frases,rects,dims,paginas,caps:lista,inicio:buscarInicio(frases,paginas,lista)};
 }
 // ---------- EPUB, DOCX, TXT, Markdown y HTML. Solo se toma el texto: nada del archivo se ejecuta.
 const BLOQUE=/^(address|article|aside|blockquote|body|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|td|th|tr|ul)$/;
@@ -495,6 +542,7 @@ async function actualizar(l,pdf){
  const n=l.nombre,pos=leerDato('pos:'+n),ini=leerDato('ini:'+n);
  if(pos!==null){poner('pos:'+n,buscar(pos));poner('off:'+n,0)}
  if(ini!==null)poner('ini:'+n,buscar(ini));
+ for(const clave of ['marc:','caps:'])try{const v=JSON.parse(localStorage.getItem(clave+n));if(v)poner(clave+n,JSON.stringify(v.map(x=>({...x,i:buscar(x.i)}))))}catch(e){}
  const nuevo={nombre:n,data:l.data,...a};
  await db('readwrite',s=>s.put(nuevo,'libro:'+n));
  return nuevo;
@@ -549,7 +597,7 @@ async function abrirGuardado(nombre){
   // Antes de abrir se trae el avance de otros dispositivos, sin esperar más de 3 s.
   await Promise.race([window.sincronizar?.(),new Promise(ok=>setTimeout(ok,3000))]);
   let l=await db('readonly',s=>s.get('libro:'+nombre))||await window.traer(nombre);const p=l.tipo==='texto'?null:await abrirPdf(l.data);
-  if(p&&l.v!==3)l=await actualizar(l,p);
+  if(p&&l.v!==4)l=await actualizar(l,p);
   libro=l;doc=p;montar();
   const m=await db('readonly',s=>s.get('meta:'+nombre));if(m)db('readwrite',s=>s.put({...m,abierto:Date.now()},'meta:'+nombre));
  }catch(e){console.error(e);$('estado').textContent='No se pudo abrir ese libro. Si está en la nube, revisa tu conexión; si no, vuelve a cargar el archivo.'}
@@ -569,7 +617,10 @@ function irPagina(n){if(!libro)return;n=Math.max(1,Math.min(Math.round(n)||1,lib
 const vigentes=clave=>{try{return (JSON.parse(localStorage.getItem(clave+libro.nombre))||[]).filter(x=>x.i>=0&&x.i<libro.frases.length)}catch(e){return []}};
 const extras=()=>vigentes('caps:');
 function listarCaps(){
- libro.lista=[...libro.caps,...extras()].sort((a,b)=>a.i-b.i);
+ const propios=extras(),cambiados=new Set(propios.map(c=>c.i));
+ libro.lista=[...libro.caps.filter(c=>!cambiados.has(c.i)),...propios.filter(c=>!c.x)].sort((a,b)=>a.i-b.i);
+ if(!libro.lista.length)libro.lista=[{t:'Todo el libro',i:0}];
+ $('restaurarCaps').hidden=!propios.some(c=>c.x);
  $('cap').replaceChildren(...libro.lista.map((c,k)=>new Option(`${c.t==='Comienzo del PDF'?'Portada y preliminares':c.t} · pág. ${pagDe(c.i)}`,k)));
 }
 const marcadores=()=>vigentes('marc:');
@@ -941,6 +992,9 @@ $('cerrarPanel').onclick=cerrarPanel;
 $('panel').onclick=e=>{if(e.target===$('panel'))cerrarPanel()};
 for(const id of ['cap','marcas','inicio'])$(id).addEventListener(id==='inicio'?'click':'change',()=>setTimeout(cerrarPanel));
 $('buscar').oninput=filtrar;
+const guardarCaps=c=>{poner('caps:'+libro.nombre,JSON.stringify(c));tocado();window.programarSync?.();listarCaps();marcar()};
+$('quitarCap').onclick=()=>{const c=libro.lista[$('cap').value];if(c)guardarCaps([...extras().filter(x=>x.i!==c.i),{t:'',i:c.i,x:1}])};
+$('restaurarCaps').onclick=()=>guardarCaps(extras().filter(c=>!c.x));
 const ponerTema=t=>{t?document.documentElement.dataset.theme=t:delete document.documentElement.dataset.theme};
 try{const t=localStorage.getItem('tema')||'';$('tema').value=t;ponerTema(t)}catch(e){}
 $('tema').onchange=e=>{ponerTema(e.target.value);poner('tema',e.target.value)};
