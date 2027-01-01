@@ -7,10 +7,15 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.provider.OpenableColumns;
+import android.speech.tts.TextToSpeech;
+import android.util.Base64;
+import android.webkit.MimeTypeMap;
 import android.text.InputType;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -25,15 +30,19 @@ import android.widget.EditText;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 /** Muestra la versión publicada de Atril y la conecta con VozService. */
 public class MainActivity extends Activity implements VozService.Oyente {
@@ -41,6 +50,8 @@ public class MainActivity extends Activity implements VozService.Oyente {
     private VozService voz;
     private ValueCallback<Uri[]> archivos;
     private String direccion;
+    private Intent pendiente;
+    private static final int MAXIMO = 40 * 1024 * 1024;
 
     private final ServiceConnection conexion = new ServiceConnection() {
         @Override
@@ -57,6 +68,8 @@ public class MainActivity extends Activity implements VozService.Oyente {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Al recrear la actividad no se vuelve a importar lo ya compartido.
+        if (b == null) pendiente = getIntent();
         web = new WebView(this);
         web.setFitsSystemWindows(true);
         setContentView(web);
@@ -107,6 +120,82 @@ public class MainActivity extends Activity implements VozService.Oyente {
         bindService(servicio, conexion, BIND_AUTO_CREATE);
     }
 
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        pendiente = i;
+        js("recibir()");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Por si se instalaron voces mientras Atril estaba en segundo plano.
+        if (voz != null) voz.escuchar(this);
+    }
+
+    /** Lo que llegó desde "Compartir" o "Abrir con", en JSON; null si no hay nada. */
+    @SuppressWarnings("deprecation")
+    private synchronized String leerCompartido() {
+        Intent i = pendiente;
+        pendiente = null;
+        if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null;
+        boolean enviar = Intent.ACTION_SEND.equals(i.getAction());
+        if (!enviar && !Intent.ACTION_VIEW.equals(i.getAction())) return null;
+        Uri uri = enviar ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : i.getData();
+        try {
+            JSONObject r = new JSONObject();
+            byte[] datos;
+            String nombre;
+            if (uri != null) {
+                // Solo contenido que otra app ofrece; nunca rutas de archivos propios.
+                if (!"content".equals(uri.getScheme())) return null;
+                nombre = nombreDe(uri);
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    datos = leerHasta(in, MAXIMO);
+                }
+                if (datos == null) return r.put("error", "Ese archivo pesa más de 40 MB.").toString();
+            } else {
+                CharSequence texto = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+                if (texto == null) return null;
+                String limpio = texto.toString().trim();
+                if (limpio.isEmpty()) return null;
+                nombre = limpio.split("\n", 2)[0];
+                nombre = nombre.substring(0, Math.min(40, nombre.length())).replaceAll("[\\/]", " ").trim()
+                        + " (" + new SimpleDateFormat("dd-MM HH.mm.ss", Locale.ROOT).format(new Date()) + ").txt";
+                datos = limpio.getBytes(StandardCharsets.UTF_8);
+            }
+            return r.put("nombre", nombre).put("datos", Base64.encodeToString(datos, Base64.NO_WRAP)).toString();
+        } catch (IOException | JSONException | SecurityException e) {
+            return "{\"error\":\"No se pudo leer lo que compartiste.\"}";
+        }
+    }
+
+    private String nombreDe(Uri uri) {
+        String nombre = null;
+        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) nombre = c.getString(0);
+        }
+        if (nombre == null) nombre = "Compartido";
+        // Atril reconoce el formato por la extensión.
+        if (!nombre.matches("(?i).+\\.(pdf|epub|docx|txt|md|html?)")) {
+            String ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(getContentResolver().getType(uri));
+            if (ext != null) nombre += "." + ext;
+        }
+        return nombre;
+    }
+
+    private static byte[] leerHasta(InputStream in, int maximo) throws IOException {
+        if (in == null) throw new IOException("sin datos");
+        ByteArrayOutputStream salida = new ByteArrayOutputStream();
+        byte[] trozo = new byte[65536];
+        for (int n; (n = in.read(trozo)) > 0; ) {
+            if (salida.size() + n > maximo) return null;
+            salida.write(trozo, 0, n);
+        }
+        return salida.toByteArray();
+    }
+
     private void abrir() {
         voz.escuchar(this);
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
@@ -153,6 +242,27 @@ public class MainActivity extends Activity implements VozService.Oyente {
     }
 
     private class Puente {
+        @JavascriptInterface public String compartido() { return leerCompartido(); }
+
+        @JavascriptInterface public void compartir(String texto) {
+            runOnUiThread(() -> startActivity(Intent.createChooser(
+                    new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), null)));
+        }
+
+        @JavascriptInterface public void instalarVoces() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+                } catch (ActivityNotFoundException sinAjustes) {
+                    try {
+                        startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));
+                    } catch (ActivityNotFoundException ignorada) {
+                        // El teléfono no ofrece instalar voces.
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface public void hablar(String id, String texto, double velocidad, String nombre) {
             runOnUiThread(() -> { if (voz != null) voz.hablar(id, texto, (float) velocidad, nombre); });
         }

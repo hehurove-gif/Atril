@@ -34,6 +34,19 @@
       else if (evento === 'word') u.onboundary?.({ name: 'word', charIndex: indice });
       else { cola.delete(id); (evento === 'end' ? u.onend : u.onerror)?.() }
     },
+    // Archivo o texto que otra app compartió con Atril.
+    async recibir() {
+      const dato = N.compartido();
+      if (!dato) return;
+      const { nombre, datos, error } = JSON.parse(dato);
+      const decir = t => { $('estado').textContent = t };
+      if (error) return decir(error);
+      const bytes = Uint8Array.from(atob(datos), c => c.charCodeAt(0));
+      if (/^\s*https?:\/\/\S+\s*$/.test(new TextDecoder().decode(bytes.slice(0, 2000))) && bytes.length < 2000)
+        return decir('Por ahora Atril no importa enlaces. Comparte el texto o el archivo.');
+      await window.biblioteca();
+      await window.agregar([new File([bytes], nombre)]);
+    },
     accion(a) {
       if (a === 'play' && !sonando()) $('play').click();
       else if (a === 'pause' && sonando()) $('play').click();
@@ -46,5 +59,6 @@
   addEventListener('DOMContentLoaded', () => {
     if ($('play')) new MutationObserver(avisar).observe($('play'), { attributes: true, attributeFilter: ['class'] });
     N.listo();
+    window.__atril.recibir();
   });
 })();

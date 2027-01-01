@@ -106,7 +106,8 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 #panel .fila{justify-content:center}
 #panel>select,#panel .campo select{width:100%;margin-top:.2rem}
 #panel>select{margin-bottom:.4rem}
-#abrirAjustes{width:100%;margin-top:.6rem}
+#abrirAjustes,#masVoces{width:100%;margin-top:.6rem}
+#menu{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);box-sizing:border-box}
 .titular{display:flex;align-items:center;justify-content:space-between}
 .titular h2{margin:0}.titular button{border:0;min-width:2.75rem;min-height:2.75rem;cursor:pointer}
 .campo{display:block;font-size:.85rem;color:var(--dim);margin:.6rem 0}
@@ -125,9 +126,9 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <main>
 <header id="cab"><button id="regresar" hidden aria-label="Volver a la biblioteca" title="Biblioteca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="titulo">Atril</h1><button id="verPanel" class="abrirPanel" hidden aria-label="Capítulos y opciones" title="Capítulos y opciones"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button></header>
 <p id="estado" role="status">Elige un libro: PDF, EPUB, DOCX, TXT, Markdown o HTML.</p>
-<section id="biblio"><label class="subir" title="Añadir libros"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Libro</span><input type="file" id="archivo" multiple aria-label="Añadir libros" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"></label><details class="pegar"><summary title="Pegar un texto para escucharlo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5H6v16h12V5h-3"/></svg><span>Pegar texto</span></summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><details class="pegar"><summary title="Sincronizar dispositivos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg><span>Sincronizar</span></summary><form id="sincForm"><input type="password" id="clave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña de sincronización"> <button>Conectar</button></form><button id="sincSalir" hidden>Desconectar este dispositivo</button><p class="ocr" id="sincEstado" role="status"></p></details><input type="search" id="buscar" placeholder="Buscar en tu biblioteca" aria-label="Buscar en tu biblioteca" hidden><div id="lista"></div></section>
+<section id="biblio"><label class="subir" title="Añadir libros"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Libro</span><input type="file" id="archivo" multiple aria-label="Añadir libros" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"></label><details class="pegar"><summary title="Pegar un texto para escucharlo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5H6v16h12V5h-3"/></svg><span>Pegar texto</span></summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr" id="ayudaOcr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><details class="pegar"><summary title="Sincronizar dispositivos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg><span>Sincronizar</span></summary><form id="sincForm"><input type="password" id="clave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña de sincronización"> <button>Conectar</button></form><button id="sincSalir" hidden>Desconectar este dispositivo</button><p class="ocr" id="sincEstado" role="status"></p></details><input type="search" id="buscar" placeholder="Buscar en tu biblioteca" aria-label="Buscar en tu biblioteca" hidden><div id="lista"></div></section>
 <div id="texto"></div>
-<div id="menu" hidden><button id="marcarInicio" title="El libro empieza aquí" aria-label="El libro empieza aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></svg><span>Empieza aquí</span></button><button id="marcarCap" title="Capítulo aquí" aria-label="Capítulo aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h7M18 14v6M15 17h6"/></svg><span>Capítulo</span></button><button id="marcar" title="Marcador" aria-label="Marcador"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span>Marcador</span></button></div>
+<div id="menu" hidden><button id="marcarInicio" title="El libro empieza aquí" aria-label="El libro empieza aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></svg><span>Empieza aquí</span></button><button id="marcarCap" title="Capítulo aquí" aria-label="Capítulo aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h7M18 14v6M15 17h6"/></svg><span>Capítulo</span></button><button id="compartir" title="Compartir frase" aria-label="Compartir frase"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v8h12v-8"/></svg><span>Compartir</span></button><button id="marcar" title="Marcador" aria-label="Marcador"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span>Marcador</span></button></div>
 </main>
 <footer hidden>
 <div id="flotan"><button id="actual" hidden title="Ir a lo que suena" aria-label="Ir a lo que suena"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="volver" hidden title="Volver" aria-label="Volver"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button id="zoom" hidden title="Quitar el zoom" aria-label="Quitar el zoom"></button></div>
@@ -147,6 +148,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <select id="marcas" aria-label="Marcadores" hidden></select>
 <div class="fila pags"><button id="pagAnt" aria-label="Página anterior">‹</button><label>Pág. <input id="pag" type="number" inputmode="numeric" min="1"> <span id="total"></span></label><button id="pagSig" aria-label="Página siguiente">›</button><button id="inicio" title="Ir al comienzo del libro" aria-label="Ir al comienzo del libro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 9 12l9 7z"/></svg><span>Comienzo</span></button></div>
 <label class="campo">Voz<select id="voz" aria-label="Voz"></select></label>
+<button id="masVoces" hidden>Instalar más voces</button>
 <button id="abrirAjustes" title="Ajustes de voz" aria-label="Ajustes de voz"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg><span>Ajustes de voz y apariencia</span></button>
 </dialog>
 <dialog id="ajustes" aria-labelledby="tAjustes"><form method="dialog">
@@ -537,7 +539,7 @@ async function biblioteca(){
  const orden=metas.sort((a,b)=>b.abierto-a.abierto),hechos=orden.filter(m=>leerDato('fin:'+m.nombre));
  const titulo=hechos.length?[el('h2',{className:'grupo',textContent:`Terminados (${hechos.length})`})]:[];
  $('lista').replaceChildren(...orden.filter(m=>!hechos.includes(m)).map(tarjeta),...titulo,...hechos.map(tarjeta));
- $('buscar').hidden=metas.length<5;if($('buscar').hidden)$('buscar').value='';filtrar();
+ $('ayudaOcr').hidden=metas.length>0;$('buscar').hidden=metas.length<5;if($('buscar').hidden)$('buscar').value='';filtrar();
 }
 const llano=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 function filtrar(){const q=llano($('buscar').value.trim());for(const c of $('lista').querySelectorAll('.libro'))c.hidden=!llano(c.querySelector('h2').textContent).includes(q);for(const g of $('lista').querySelectorAll('.grupo'))g.hidden=!!q}
@@ -862,7 +864,15 @@ function icono(on){$('play').classList.toggle('on',on);$('play').setAttribute('a
 function parar(){if(sonando){desde=palabra;guardarPos();window.programarSync?.()}clearInterval(reloj);sonando=false;turno++;tts?.cancel();icono(false);sesionPausa();candado?.release().catch(()=>{});candado=null}
 function ir(n){if(!libro)return;desde=0;i=Math.max(0,Math.min(n,libro.frases.length-1));sonando?hablar():marcar()}
 function saltar(d){if(!libro)return;let q=150*$('vel').value,n=i;while(q>0&&libro.frases[n+d]){n+=d;q-=libro.frases[n].length}ir(n)}
-function voces(){const s=$('voz').value,l=tts.getVoices().sort((a,b)=>b.lang.startsWith('es')-a.lang.startsWith('es')||/natural/i.test(b.name)-/natural/i.test(a.name));$('voz').replaceChildren(...l.map(v=>new Option(`${v.name} (${v.lang})`,v.name)));if(s)$('voz').value=s}
+// Las voces de Android traen claves como "es-us-x-sfb-local": se cambian por idioma y número.
+const CLAVE_VOZ=/^[a-z]{2,3}-[a-z]{2,3}(-x-|-language)/i;
+function nombreVoz(v,cuenta){
+ if(!CLAVE_VOZ.test(v.name))return `${v.name} (${v.lang})`;
+ let idioma=v.lang;try{idioma=new Intl.DisplayNames(['es'],{type:'language',languageDisplay:'standard'}).of(v.lang)}catch(e){}
+ const n=cuenta[v.lang]=(cuenta[v.lang]||0)+1;
+ return `${idioma[0].toUpperCase()+idioma.slice(1)} · voz ${n}${v.localService===false?' (con internet)':''}`;
+}
+function voces(){const s=$('voz').value,l=tts.getVoices().sort((a,b)=>b.lang.startsWith('es')-a.lang.startsWith('es')||/natural/i.test(b.name)-/natural/i.test(a.name)||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));const cuenta={};$('voz').replaceChildren(...l.map(v=>new Option(nombreVoz(v,cuenta),v.name)));if(s)$('voz').value=s}
 $('leerPegado').onclick=()=>{
  const t=$('pegado').value.trim();if(!t){$('estado').textContent='Pega un texto primero.';return}
  // La fecha evita que dos textos que empiezan igual se pisen en la biblioteca.
@@ -934,6 +944,15 @@ $('buscar').oninput=filtrar;
 const ponerTema=t=>{t?document.documentElement.dataset.theme=t:delete document.documentElement.dataset.theme};
 try{const t=localStorage.getItem('tema')||'';$('tema').value=t;ponerTema(t)}catch(e){}
 $('tema').onchange=e=>{ponerTema(e.target.value);poner('tema',e.target.value)};
+$('compartir').onclick=async()=>{
+ const t=libro.frases[i];$('menu').hidden=true;
+ try{
+  if(window.AtrilNativo?.compartir)window.AtrilNativo.compartir(t);
+  else if(navigator.share)await navigator.share({text:t});
+  else{await navigator.clipboard.writeText(t);$('estado').textContent='Frase copiada.'}
+ }catch(e){if(e.name!=='AbortError')$('estado').textContent='No se pudo compartir la frase.'}
+};
+if(window.AtrilNativo?.instalarVoces){$('masVoces').hidden=false;$('masVoces').onclick=()=>window.AtrilNativo.instalarVoces()}
 $('inicio').onclick=()=>{soltar(false);ir(libro.inicio);$('texto').querySelector('.hl')?.scrollIntoView({block:'center'})};
 $('marcarInicio').onclick=()=>{libro.inicio=i;try{localStorage.setItem('ini:'+libro.nombre,i)}catch(e){}tocado();window.programarSync?.();$('menu').hidden=true;$('estado').textContent='Guardado: el libro empieza en esta frase.'};
 $('marcarCap').onclick=()=>{const t=prompt('Nombre del capítulo',libro.frases[i].slice(0,40));if(t?.trim()){poner('caps:'+libro.nombre,JSON.stringify([...extras().filter(c=>c.i!==i),{t:t.trim(),i}]));tocado();window.programarSync?.();listarCaps();marcar()}$('menu').hidden=true};
