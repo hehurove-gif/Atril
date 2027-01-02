@@ -14,7 +14,7 @@ En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que
 
 ### Géneros
 
-En la biblioteca, el botón de etiqueta de cada libro le pone un género (de la lista o uno tuyo). Cuando hay alguno, aparecen arriba los filtros por género, que se combinan con la búsqueda.
+En la biblioteca, el botón de etiqueta de cada libro le pone uno o varios géneros (de la lista o propios, separados por comas). Cuando hay alguno, aparecen arriba los filtros por género, que se combinan con la búsqueda.
 
 ### Idiomas
 

@@ -173,11 +173,11 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <div id="listaIdeas"></div>
 </dialog>
 <dialog id="genero" aria-labelledby="tGenero"><form method="dialog">
-<div class="titular"><h2 id="tGenero">Género</h2><button value="cancelar" aria-label="Cerrar">✕</button></div>
+<div class="titular"><h2 id="tGenero">Géneros</h2><button value="cancelar" aria-label="Cerrar">✕</button></div>
 <p class="ocr" id="genLibro"></p>
 <div id="genOpciones" class="chips" role="group" aria-label="Géneros"></div>
-<label class="campo">Otro género<input id="genNuevo" maxlength="30" autocomplete="off"></label>
-<div class="fila"><button value="quitar" id="genQuitar">Sin género</button><button value="guardar" class="main">Guardar</button></div>
+<label class="campo">Otro género<input id="genNuevo" maxlength="30" autocomplete="off" enterkeyhint="done"></label>
+<div class="fila"><button value="guardar" class="main">Guardar</button></div>
 </form></dialog>
 <div id="aviso" role="status" hidden><span></span><button id="deshacer">Deshacer</button></div>
 <dialog id="ajustes" aria-labelledby="tAjustes"><form method="dialog">
@@ -625,7 +625,7 @@ async function biblioteca(){
   const fin=!!leerDato('fin:'+m.nombre),pct=Math.min(1,leerDato('pct:'+m.nombre)||0),caja=el('article',{className:'libro'}),info=el('div',{}),dato=el('p',{});
   if(fin){const t=el('span',{className:'insignia'});t.append(dibujo('M5 12l5 5 9-10'),'Terminado');dato.append(t)}
   else dato.textContent=`${Math.round(pct*100)} % leído · faltan ${minutos(m.largo*(1-pct))}`;
-  const g=generoDe(m.nombre);caja.dataset.genero=g;if(g)dato.append(` · ${g}`);
+  const g=generosDe(m.nombre);caja.dataset.generos=JSON.stringify(g);if(g.length)dato.append(` · ${g.join(', ')}`);
   caja.dataset.idioma=(m.idioma||[]).join(' ');const idi=m.idioma||[];
   if(idi.length)dato.append(' · ',...idi.flatMap((k,n)=>{const t=idi.length>1?el('span',{className:n?'idi2':'idi1',textContent:IDIOMAS[k]}):IDIOMAS[k];return n?[' y ',t]:[t]}));
   const avance=el('progress',{max:1,value:fin?1:pct});avance.setAttribute('aria-label','Avance');
@@ -633,7 +633,7 @@ async function biblioteca(){
   info.append(el('h2',{textContent:m.nombre.replace(/\.(pdf|epub|docx|txt|md|html?)$/i,'')}),dato,avance,
    boton('abrir main-ico',m.nube?'Descargar':fin?'Escuchar otra vez':pct?'Continuar':'Escuchar',m.nube?'M12 4v11M7 11l5 5 5-5M5 20h14':fin?'M5 12a7 7 0 1 0 2-5M7 3v4h4':'M8 5v14l11-7z',()=>abrirGuardado(m.nombre)),
    boton('terminado',fin?'Quitar de terminados':'Marcar como terminado',fin?'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6':'M5 12l5 5 9-10',()=>alternarFin(m.nombre)),
-   boton('etiqueta',g?'Cambiar género':'Poner género','M3 12V4h8l10 10-8 8zM7.5 8.5h.01',()=>elegirGenero(m.nombre)),
+   boton('etiqueta',g.length?'Cambiar géneros':'Poner género','M3 12V4h8l10 10-8 8zM7.5 8.5h.01',()=>elegirGenero(m.nombre)),
    boton('quitar','Quitar de la biblioteca','M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',()=>quitar(m.nombre)));
   if(m.portada)caja.append(el('img',{src:m.portada,alt:''}));
   caja.append(info);return caja};
@@ -647,7 +647,7 @@ function filtrar(){
  const q=llano($('buscar').value.trim());let terminados=0,grupo=null;
  for(const c of $('lista').children){
   if(c.classList.contains('grupo')){grupo=c;continue}
-  c.hidden=!llano(c.querySelector('h2').textContent).includes(q)||(filtroGenero!==null&&c.dataset.genero!==filtroGenero)||(filtroIdioma!==null&&!c.dataset.idioma.split(' ').includes(filtroIdioma));
+  c.hidden=!llano(c.querySelector('h2').textContent).includes(q)||(filtroGenero!==null&&!tieneGenero(JSON.parse(c.dataset.generos),filtroGenero))||(filtroIdioma!==null&&!c.dataset.idioma.split(' ').includes(filtroIdioma));
   if(grupo&&!c.hidden)terminados++;
  }
  if(grupo){grupo.hidden=!terminados;grupo.textContent=`Terminados (${terminados})`}
@@ -692,37 +692,45 @@ function pintarIdiomas(metas){
  $('idiomas').replaceChildren(...[[null,'Todos los idiomas',metas.length],...claves.map(k=>[k,IDIOMAS[k],metas.filter(m=>m.idioma?.includes(k)).length])]
   .map(([v,t,n])=>chip(`${t} (${n})`,v===filtroIdioma,()=>{filtroIdioma=v;pintarIdiomas(metas);filtrar()})));
 }
-// Género: uno por libro. Lleva su propia fecha para sincronizarse sin tocar el avance de lectura.
-const generoDe=nombre=>{try{return JSON.parse(localStorage.getItem('gen:'+nombre)).g||''}catch(e){return ''}};
+// Géneros: varios por libro. Llevan su propia fecha para sincronizarse sin tocar el avance de lectura.
+// Los guardados cuando solo cabía uno son texto suelto.
+const generosDe=nombre=>{try{return [JSON.parse(localStorage.getItem('gen:'+nombre)).g].flat().filter(Boolean)}catch(e){return []}};
+const tieneGenero=(lista,g)=>g?lista.includes(g):!lista.length;
 const SUGERIDOS=['Novela','Ensayo','Filosofía','Historia','Ciencia','Biografía','Desarrollo personal','Poesía'];
 let filtroGenero=null,usados=[],libroGenero=null; // filtroGenero: null = todos, '' = sin género
 const chip=(texto,activo,onclick)=>{const b=Object.assign(document.createElement('button'),{type:'button',textContent:texto,onclick});b.setAttribute('aria-pressed',activo);return b};
 function pintarGeneros(metas){
- const de=metas.map(m=>generoDe(m.nombre));
- usados=[...new Set(de.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
- const opciones=[[null,'Todos',de.length],...usados.map(g=>[g,g,de.filter(x=>x===g).length])];
- if(de.includes(''))opciones.push(['','Sin género',de.filter(x=>!x).length]);
+ const de=metas.map(m=>generosDe(m.nombre));
+ usados=[...new Set(de.flat())].sort((a,b)=>a.localeCompare(b,'es'));
+ const cuantos=g=>de.filter(l=>tieneGenero(l,g)).length;
+ const opciones=[[null,'Todos',de.length],...usados.map(g=>[g,g,cuantos(g)])];
+ if(cuantos(''))opciones.push(['','Sin género',cuantos('')]);
  if(!usados.length||!opciones.some(o=>o[0]===filtroGenero))filtroGenero=null;
  $('generos').hidden=!usados.length;
  $('generos').replaceChildren(...opciones.map(([v,t,n])=>chip(`${t} (${n})`,v===filtroGenero,()=>{filtroGenero=v;pintarGeneros(metas);filtrar()})));
 }
+// Cada toque marca o desmarca; se aplica al guardar.
+const chipGenero=(g,activo)=>chip(g,activo,e=>e.target.setAttribute('aria-pressed',e.target.getAttribute('aria-pressed')!=='true'));
 function elegirGenero(nombre){
- libroGenero=nombre;const actual=generoDe(nombre),nuevos=SUGERIDOS.filter(s=>!usados.some(u=>llano(u)===llano(s)));
- $('genLibro').textContent=sinExtension(nombre);$('genNuevo').value='';$('genQuitar').hidden=!actual;
- $('genOpciones').replaceChildren(...[...usados,...nuevos].map(g=>chip(g,g===actual,()=>{$('genero').close();ponerGenero(nombre,g)})));
+ libroGenero=nombre;const actuales=generosDe(nombre),nuevos=SUGERIDOS.filter(s=>!usados.some(u=>llano(u)===llano(s)));
+ $('genLibro').textContent=sinExtension(nombre);$('genNuevo').value='';
+ $('genOpciones').replaceChildren(...[...usados,...nuevos].map(g=>chipGenero(g,actuales.includes(g))));
  $('genero').returnValue='';$('genero').showModal();
 }
-function ponerGenero(nombre,texto){
- let g=texto.trim().replace(/\s+/g,' ');
- // "filosofia" y "Filosofía" son el mismo género.
- g=usados.find(u=>llano(u)===llano(g))||SUGERIDOS.find(s=>llano(s)===llano(g))||g&&g[0].toUpperCase()+g.slice(1);
- if(g===generoDe(nombre))return;
+// "filosofia" y "Filosofía" son el mismo género.
+function nombreGenero(texto){
+ const g=texto.trim().replace(/\s+/g,' ');
+ return usados.find(u=>llano(u)===llano(g))||SUGERIDOS.find(s=>llano(s)===llano(g))||g&&g[0].toUpperCase()+g.slice(1);
+}
+function ponerGeneros(nombre,lista){
+ const g=[...new Set(lista.map(nombreGenero).filter(Boolean))];
+ if(JSON.stringify(g)===JSON.stringify(generosDe(nombre)))return;
  poner('gen:'+nombre,JSON.stringify({g,f:Date.now()}));window.programarSync?.();biblioteca();
 }
 $('genero').onclose=()=>{
- const v=$('genero').returnValue;
- if(v==='quitar')ponerGenero(libroGenero,'');
- else if(v==='guardar'&&$('genNuevo').value.trim())ponerGenero(libroGenero,$('genNuevo').value);
+ if($('genero').returnValue!=='guardar')return;
+ const marcados=[...$('genOpciones').querySelectorAll('[aria-pressed=true]')].map(b=>b.textContent);
+ ponerGeneros(libroGenero,[...marcados,...$('genNuevo').value.split(',')]);
 };
 // Intro en la caja guarda, en vez de activar el primer botón del formulario (cerrar).
 $('genNuevo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('genero').close('guardar')}};
