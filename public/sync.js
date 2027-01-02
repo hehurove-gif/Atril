@@ -41,7 +41,7 @@ function aplicar(n, e) {
   libro.inicio = e.ini == null ? libro.inicio : +e.ini;
   listarCaps(); listarMarcas(); soltar(false); marcar();
 }
-const ficha = m => ({ portada: m.portada, largo: m.largo, abierto: m.abierto, agregado: m.agregado || 0, tipo: m.tipo, huella: m.huella });
+const ficha = m => ({ portada: m.portada, largo: m.largo, abierto: m.abierto, agregado: m.agregado || 0, tipo: m.tipo, huella: m.huella, idioma: m.idioma });
 // Si "a" es una versión más nueva y con otro contenido que "b".
 const reemplaza = (a, b) => !!a?.huella && a.huella !== b?.huella && (a.agregado || 0) > (b?.agregado || 0);
 const subirLibro = (nombre, meta, estado, extra) =>
@@ -86,6 +86,11 @@ async function vuelta() {
       await db('readwrite', s => s.put(meta, 'meta:' + r.nombre));
       locales.set(r.nombre, meta);
     }
+    // Un libro que aún no se descarga recibe el idioma que detectó otro dispositivo.
+    if (l && !l.idioma && r.meta?.idioma) {
+      l.idioma = r.meta.idioma;
+      await db('readwrite', s => s.put(l, 'meta:' + r.nombre));
+    }
     if (!l && r.tieneArchivo) await db('readwrite', s => s.put({ ...r.meta, nombre: r.nombre, nube: true }, 'meta:' + r.nombre));
     if (r.estado && r.estado.t > (+leer('t:' + r.nombre) || 0)) aplicar(r.nombre, r.estado);
     else {
@@ -104,7 +109,7 @@ async function vuelta() {
     const nueva = !!r && !r.borrado && reemplaza(l, r.meta);
     const ideasNuevas = !!estado.marc && estado.marc !== unirIdeas(r?.estado?.marc, null);
     const generoNuevo = !!estado.gen && estado.gen !== r?.estado?.gen;
-    if (nueva || !r || r.borrado || ideasNuevas || generoNuevo || estado.t > (r.estado?.t || 0)) await subirLibro(nombre, ficha(l), estado);
+    if (nueva || !r || r.borrado || ideasNuevas || generoNuevo || (l.idioma && !r.meta?.idioma) || estado.t > (r.estado?.t || 0)) await subirLibro(nombre, ficha(l), estado);
     if (l.nube || (r?.tieneArchivo && !nueva)) continue;
     const reg = await db('readonly', s => s.get('libro:' + nombre));
     if (!reg) continue;
