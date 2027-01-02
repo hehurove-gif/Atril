@@ -73,3 +73,7 @@ npx wrangler deploy
 ## App de Android
 
 `android/` contiene una app que abre tu Atril publicada y lee con la voz del teléfono desde un servicio en primer plano. El APK se compila en GitHub: **Actions → APK de Android → atril-apk**.
+
+## Licencia
+
+MIT (ver `LICENSE`). El material de terceros conserva su propia licencia (ver `TERCEROS.md`).
