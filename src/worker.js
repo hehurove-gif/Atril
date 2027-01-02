@@ -16,6 +16,11 @@ function unirIdeas(a, b) {
   }
   return todas.size ? JSON.stringify([...todas.values()].sort((x, y) => x.i - y.i || (x.k < y.k ? -1 : 1))) : null;
 }
+// El género lleva su propia fecha.
+function unirGenero(a, b) {
+  const f = t => { try { return JSON.parse(t).f || 0 } catch (e) { return 0 } };
+  return f(b) >= f(a) ? b ?? a ?? null : a;
+}
 const resumen = async t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 
 export default {
@@ -78,7 +83,7 @@ export class Biblioteca extends DurableObject {
       if (f?.borrado && !(meta?.agregado > f.borrado)) return json({ ok: false });
       const previo = JSON.parse(f?.estado || 'null');
       let nuevo = !previo || (estado?.t || 0) > (previo.t || 0) ? estado : previo;
-      if (nuevo) nuevo = { ...nuevo, marc: unirIdeas(previo?.marc, estado?.marc) };
+      if (nuevo) nuevo = { ...nuevo, marc: unirIdeas(previo?.marc, estado?.marc), gen: unirGenero(previo?.gen, estado?.gen) };
       // La ficha de una versión anterior no pisa a la nueva. Si cambió el contenido, el archivo guardado ya no sirve.
       const antes = JSON.parse(f?.meta || 'null');
       const vigente = !meta || (antes && (meta.agregado || 0) < (antes.agregado || 0)) ? antes : meta;

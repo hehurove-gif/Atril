@@ -1,6 +1,6 @@
 // Sincronización entre dispositivos. Comparte las funciones del script principal de index.html.
 const MAX_SUBIDA = 40 * 1024 * 1024;
-const PARTES = ['pos', 'off', 'pct', 'ini', 'caps', 'marc', 'fin'];
+const PARTES = ['pos', 'off', 'pct', 'ini', 'caps', 'marc', 'fin', 'gen'];
 const leer = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
 const quitarDato = k => { try { localStorage.removeItem(k) } catch (e) {} };
 const jsonDe = (t, porDefecto) => { try { return JSON.parse(t) ?? porDefecto } catch (e) { return porDefecto } };
@@ -15,6 +15,8 @@ const unirIdeas = (a, b) => {
   }
   return todas.size ? JSON.stringify([...todas.values()].sort((x, y) => x.i - y.i || (x.k < y.k ? -1 : 1))) : null;
 };
+// Del género gana el cambio más reciente, aparte del avance de lectura.
+const unirGenero = (a, b) => (jsonDe(b, null)?.f || 0) >= (jsonDe(a, null)?.f || 0) ? b ?? a ?? null : a;
 const aviso = t => { $('sincEstado').textContent = t };
 async function api(ruta, opciones = {}) {
   const r = await fetch('api/' + ruta, { ...opciones, headers: { authorization: 'Bearer ' + encodeURIComponent(clave) } });
@@ -27,7 +29,9 @@ const estadoDe = n => {
   return e;
 };
 function aplicar(n, e) {
-  e.marc = unirIdeas(leer('marc:' + n), e.marc);
+  // Copia: "e" también es lo que tiene el servidor, y se compara después para saber qué falta subir.
+  e = { ...e, marc: unirIdeas(leer('marc:' + n), e.marc) };
+  e.gen = unirGenero(leer('gen:' + n), e.gen);
   for (const p of PARTES) e[p] == null ? quitarDato(p + ':' + n) : poner(p + ':' + n, e[p]);
   poner('t:' + n, e.t);
   // Si es el libro abierto y no está sonando, se salta al lugar nuevo.
@@ -37,7 +41,7 @@ function aplicar(n, e) {
   libro.inicio = e.ini == null ? libro.inicio : +e.ini;
   listarCaps(); listarMarcas(); soltar(false); marcar();
 }
-const ficha = m => ({ portada: m.portada, largo: m.largo, abierto: m.abierto, agregado: m.agregado || 0, tipo: m.tipo, huella: m.huella });
+const ficha = m => ({ portada: m.portada, largo: m.largo, abierto: m.abierto, agregado: m.agregado || 0, tipo: m.tipo, huella: m.huella, idioma: m.idioma });
 // Si "a" es una versión más nueva y con otro contenido que "b".
 const reemplaza = (a, b) => !!a?.huella && a.huella !== b?.huella && (a.agregado || 0) > (b?.agregado || 0);
 const subirLibro = (nombre, meta, estado, extra) =>
@@ -82,12 +86,20 @@ async function vuelta() {
       await db('readwrite', s => s.put(meta, 'meta:' + r.nombre));
       locales.set(r.nombre, meta);
     }
+    // Un libro que aún no se descarga recibe el idioma que detectó otro dispositivo.
+    if (l && !l.idioma && r.meta?.idioma) {
+      l.idioma = r.meta.idioma;
+      await db('readwrite', s => s.put(l, 'meta:' + r.nombre));
+    }
     if (!l && r.tieneArchivo) await db('readwrite', s => s.put({ ...r.meta, nombre: r.nombre, nube: true }, 'meta:' + r.nombre));
     if (r.estado && r.estado.t > (+leer('t:' + r.nombre) || 0)) aplicar(r.nombre, r.estado);
-    else if (r.estado?.marc) {
-      const unidas = unirIdeas(r.estado.marc, leer('marc:' + r.nombre));
-      poner('marc:' + r.nombre, unidas);
-      if (libro?.nombre === r.nombre) listarMarcas();
+    else {
+      if (r.estado?.marc) {
+        poner('marc:' + r.nombre, unirIdeas(r.estado.marc, leer('marc:' + r.nombre)));
+        if (libro?.nombre === r.nombre) listarMarcas();
+      }
+      const genero = unirGenero(leer('gen:' + r.nombre), r.estado?.gen);
+      if (genero) poner('gen:' + r.nombre, genero);
     }
   }
 
@@ -96,7 +108,8 @@ async function vuelta() {
     if (r?.borrado && r.borrado >= (l.agregado || 0)) continue;
     const nueva = !!r && !r.borrado && reemplaza(l, r.meta);
     const ideasNuevas = !!estado.marc && estado.marc !== unirIdeas(r?.estado?.marc, null);
-    if (nueva || !r || r.borrado || ideasNuevas || estado.t > (r.estado?.t || 0)) await subirLibro(nombre, ficha(l), estado);
+    const generoNuevo = !!estado.gen && estado.gen !== r?.estado?.gen;
+    if (nueva || !r || r.borrado || ideasNuevas || generoNuevo || (l.idioma && !r.meta?.idioma) || estado.t > (r.estado?.t || 0)) await subirLibro(nombre, ficha(l), estado);
     if (l.nube || (r?.tieneArchivo && !nueva)) continue;
     const reg = await db('readonly', s => s.get('libro:' + nombre));
     if (!reg) continue;

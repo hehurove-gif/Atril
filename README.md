@@ -12,6 +12,14 @@ También puedes pegar un texto para escucharlo. La velocidad llega a 4x, aunque 
 
 En **Ajustes** puedes definir cómo se pronuncian palabras concretas y pedir que la voz omita citas, direcciones web o paréntesis. El texto en pantalla no cambia.
 
+### Géneros
+
+En la biblioteca, el botón de etiqueta de cada libro le pone un género (de la lista o uno tuyo). Cuando hay alguno, aparecen arriba los filtros por género, que se combinan con la búsqueda.
+
+### Idiomas
+
+Atril cuenta las palabras de cada libro y muestra su idioma (español, inglés, francés, alemán, italiano o portugués). Si un segundo idioma reúne al menos la cuarta parte, muestra los dos. Con libros en más de un idioma aparecen filtros arriba. Es una estimación a partir de las palabras más comunes.
+
 ### Mis ideas
 
 El marcador de arriba guarda lo que acaba de sonar (la frase actual y las dos anteriores) sin pausar; en la app de Android también está en la notificación. Al tocar una frase puedes guardar solo esa. En **Mis ideas** las vuelves a escuchar, les pones nota, ajustas dónde empiezan, las compartes o las borras.
@@ -28,7 +36,7 @@ El archivo `public/dic-en.json` se genera con `tools/generar-dic.py` a partir de
 
 ## Sincronizar dispositivos
 
-Pensado para una sola persona. Comparte libros, avance, marcadores, capítulos propios y ajustes de voz.
+Pensado para una sola persona. Comparte libros, avance, marcadores, capítulos propios, géneros y ajustes de voz.
 
 1. Define una contraseña larga como secreto del Worker: en el panel de Cloudflare, **Workers & Pages → atril → Settings → Variables and Secrets** (tipo *Secret*, nombre `ATRIL_CLAVE`), o con `npx wrangler secret put ATRIL_CLAVE`.
 2. En cada dispositivo abre **Sincronizar dispositivos** en la biblioteca y escribe la contraseña.

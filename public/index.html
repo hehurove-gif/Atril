@@ -122,6 +122,14 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 .campo select{display:block;width:100%;color:var(--fg)}
 #buscar{box-sizing:border-box;width:100%;margin-top:.8rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:2rem;padding:.55rem 1rem}
 .libro{cursor:pointer}
+/* Libro en dos idiomas: relleno el que tiene más palabras, solo contorno el otro. */
+.idi1,.idi2{display:inline-block;border:1px solid var(--ac);border-radius:2rem;padding:0 .45rem}
+.idi1{background:var(--ac);color:var(--acfg);font-weight:700}
+.idi2{color:var(--fg);border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem}
+.chips button{border-radius:2rem;padding:.35rem .8rem;min-height:2.5rem;font-size:.85rem;overflow-wrap:anywhere;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+#genNuevo{box-sizing:border-box;width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:6px;padding:.5rem .7rem}
 .libro progress{display:block;width:100%;height:.3rem;margin:0 0 .6rem;accent-color:var(--ac)}
 /* Teléfono acostado o muy bajo: pie compacto para no tapar el libro. */
 @media(max-height:500px){
@@ -134,7 +142,7 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <main>
 <header id="cab"><button id="regresar" hidden aria-label="Volver a la biblioteca" title="Biblioteca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="titulo">Atril</h1><button id="guardar" hidden aria-label="Guardar idea" title="Guardar idea"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button><button id="verPanel" class="abrirPanel" hidden aria-label="Capítulos y opciones" title="Capítulos y opciones"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button></header>
 <p id="estado" role="status">Elige un libro: PDF, EPUB, DOCX, TXT, Markdown o HTML.</p>
-<section id="biblio"><label class="subir" title="Añadir libros"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Libro</span><input type="file" id="archivo" multiple aria-label="Añadir libros" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"></label><details class="pegar"><summary title="Pegar un texto para escucharlo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5H6v16h12V5h-3"/></svg><span>Pegar texto</span></summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr" id="ayudaOcr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><details class="pegar"><summary title="Sincronizar dispositivos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg><span>Sincronizar</span></summary><form id="sincForm"><input type="password" id="clave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña de sincronización"> <button>Conectar</button></form><button id="sincSalir" hidden>Desconectar este dispositivo</button><p class="ocr" id="sincEstado" role="status"></p></details><input type="search" id="buscar" placeholder="Buscar en tu biblioteca" aria-label="Buscar en tu biblioteca" hidden><button id="ideasTodas" class="ancho" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span>Mis ideas</span></button><div id="lista"></div></section>
+<section id="biblio"><label class="subir" title="Añadir libros"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Libro</span><input type="file" id="archivo" multiple aria-label="Añadir libros" accept=".pdf,.epub,.docx,.txt,.md,.html,.htm"></label><details class="pegar"><summary title="Pegar un texto para escucharlo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5H6v16h12V5h-3"/></svg><span>Pegar texto</span></summary><textarea id="pegado" rows="6" aria-label="Texto para escuchar"></textarea><button id="leerPegado">Escuchar texto</button></details><p class="ocr" id="ayudaOcr">¿El PDF son páginas escaneadas? Usa <a href="https://github.com/ocrmypdf/OCRmyPDF" target="_blank" rel="noopener noreferrer">OCRmyPDF</a>, una herramienta gratuita de OCR para crear un PDF con texto.</p><details class="pegar"><summary title="Sincronizar dispositivos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg><span>Sincronizar</span></summary><form id="sincForm"><input type="password" id="clave" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña de sincronización"> <button>Conectar</button></form><button id="sincSalir" hidden>Desconectar este dispositivo</button><p class="ocr" id="sincEstado" role="status"></p></details><input type="search" id="buscar" placeholder="Buscar en tu biblioteca" aria-label="Buscar en tu biblioteca" hidden><div id="idiomas" class="chips" role="group" aria-label="Filtrar por idioma" hidden></div><div id="generos" class="chips" role="group" aria-label="Filtrar por género" hidden></div><button id="ideasTodas" class="ancho" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span>Mis ideas</span></button><div id="lista"></div></section>
 <div id="texto"></div>
 <div id="menu" hidden><button id="marcarInicio" title="El libro empieza aquí" aria-label="El libro empieza aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></svg><span>Empieza aquí</span></button><button id="marcarCap" title="Capítulo aquí" aria-label="Capítulo aquí"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h7M18 14v6M15 17h6"/></svg><span>Capítulo</span></button><button id="compartir" title="Compartir frase" aria-label="Compartir frase"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v8h12v-8"/></svg><span>Compartir</span></button><button id="marcar" title="Guardar idea" aria-label="Guardar idea"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span>Guardar idea</span></button></div>
 </main>
@@ -164,6 +172,13 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 <div class="titular"><h2 id="tIdeas">Mis ideas</h2><button id="cerrarIdeas" aria-label="Cerrar">✕</button></div>
 <div id="listaIdeas"></div>
 </dialog>
+<dialog id="genero" aria-labelledby="tGenero"><form method="dialog">
+<div class="titular"><h2 id="tGenero">Género</h2><button value="cancelar" aria-label="Cerrar">✕</button></div>
+<p class="ocr" id="genLibro"></p>
+<div id="genOpciones" class="chips" role="group" aria-label="Géneros"></div>
+<label class="campo">Otro género<input id="genNuevo" maxlength="30" autocomplete="off"></label>
+<div class="fila"><button value="quitar" id="genQuitar">Sin género</button><button value="guardar" class="main">Guardar</button></div>
+</form></dialog>
 <div id="aviso" role="status" hidden><span></span><button id="deshacer">Deshacer</button></div>
 <dialog id="ajustes" aria-labelledby="tAjustes"><form method="dialog">
 <h2 id="tAjustes">Voz y apariencia</h2>
@@ -592,7 +607,7 @@ async function huellaDe(l){
 async function guardarLibro(l,portada){
  const huella=await huellaDe(l);
  await db('readwrite',s=>s.put(l,'libro:'+l.nombre));
- await db('readwrite',s=>s.put({nombre:l.nombre,portada,largo:l.frases.reduce((a,t)=>a+t.length,0),abierto:Date.now(),agregado:Date.now(),tipo:l.tipo,huella},'meta:'+l.nombre));
+ await db('readwrite',s=>s.put({nombre:l.nombre,portada,largo:l.frases.reduce((a,t)=>a+t.length,0),abierto:Date.now(),agregado:Date.now(),tipo:l.tipo,huella,idioma:detectarIdioma(l.frases)},'meta:'+l.nombre));
  const b=leerBorrados();delete b[l.nombre];poner('borrados',JSON.stringify(b));window.programarSync?.(500);
 }
 const leerBorrados=()=>{try{return JSON.parse(localStorage.getItem('borrados'))||{}}catch(e){return {}}};
@@ -601,6 +616,7 @@ function vista(leyendo){$('biblio').hidden=leyendo;$('texto').hidden=!leyendo;do
 async function biblioteca(){
  parar();quitarTemporizador();sesionCierra();libro=null;doc=null;obs?.disconnect();$('texto').replaceChildren();vista(false);$('menu').hidden=true;$('titulo').textContent='Atril';
  const metas=await db('readonly',s=>s.getAll(IDBKeyRange.bound('meta:','meta:\uffff')));
+ await completarIdiomas(metas);
  $('estado').textContent=avisoBiblio||(metas.length?'Tu biblioteca':'Elige un libro: PDF, EPUB, DOCX, TXT, Markdown o HTML.');
  const el=(t,x)=>Object.assign(document.createElement(t),x);
  const dibujo=d=>{const n='http://www.w3.org/2000/svg',v=document.createElementNS(n,'svg'),p=document.createElementNS(n,'path');v.setAttribute('class','ico');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('aria-hidden','true');p.setAttribute('d',d);v.append(p);return v};
@@ -609,21 +625,107 @@ async function biblioteca(){
   const fin=!!leerDato('fin:'+m.nombre),pct=Math.min(1,leerDato('pct:'+m.nombre)||0),caja=el('article',{className:'libro'}),info=el('div',{}),dato=el('p',{});
   if(fin){const t=el('span',{className:'insignia'});t.append(dibujo('M5 12l5 5 9-10'),'Terminado');dato.append(t)}
   else dato.textContent=`${Math.round(pct*100)} % leído · faltan ${minutos(m.largo*(1-pct))}`;
+  const g=generoDe(m.nombre);caja.dataset.genero=g;if(g)dato.append(` · ${g}`);
+  caja.dataset.idioma=(m.idioma||[]).join(' ');const idi=m.idioma||[];
+  if(idi.length)dato.append(' · ',...idi.flatMap((k,n)=>{const t=idi.length>1?el('span',{className:n?'idi2':'idi1',textContent:IDIOMAS[k]}):IDIOMAS[k];return n?[' y ',t]:[t]}));
   const avance=el('progress',{max:1,value:fin?1:pct});avance.setAttribute('aria-label','Avance');
   caja.onclick=e=>{if(!e.target.closest('button'))abrirGuardado(m.nombre)};
   info.append(el('h2',{textContent:m.nombre.replace(/\.(pdf|epub|docx|txt|md|html?)$/i,'')}),dato,avance,
    boton('abrir main-ico',m.nube?'Descargar':fin?'Escuchar otra vez':pct?'Continuar':'Escuchar',m.nube?'M12 4v11M7 11l5 5 5-5M5 20h14':fin?'M5 12a7 7 0 1 0 2-5M7 3v4h4':'M8 5v14l11-7z',()=>abrirGuardado(m.nombre)),
    boton('terminado',fin?'Quitar de terminados':'Marcar como terminado',fin?'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6':'M5 12l5 5 9-10',()=>alternarFin(m.nombre)),
+   boton('etiqueta',g?'Cambiar género':'Poner género','M3 12V4h8l10 10-8 8zM7.5 8.5h.01',()=>elegirGenero(m.nombre)),
    boton('quitar','Quitar de la biblioteca','M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',()=>quitar(m.nombre)));
   if(m.portada)caja.append(el('img',{src:m.portada,alt:''}));
   caja.append(info);return caja};
  const orden=metas.sort((a,b)=>b.abierto-a.abierto),hechos=orden.filter(m=>leerDato('fin:'+m.nombre));
  const titulo=hechos.length?[el('h2',{className:'grupo',textContent:`Terminados (${hechos.length})`})]:[];
  $('lista').replaceChildren(...orden.filter(m=>!hechos.includes(m)).map(tarjeta),...titulo,...hechos.map(tarjeta));
- $('ideasTodas').hidden=!metas.some(m=>ideasDe(m.nombre).length);$('ayudaOcr').hidden=metas.length>0;$('buscar').hidden=metas.length<5;if($('buscar').hidden)$('buscar').value='';filtrar();
+ $('ideasTodas').hidden=!metas.some(m=>ideasDe(m.nombre).length);$('ayudaOcr').hidden=metas.length>0;$('buscar').hidden=metas.length<5;if($('buscar').hidden)$('buscar').value='';pintarIdiomas(metas);pintarGeneros(metas);filtrar();
 }
 const llano=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-function filtrar(){const q=llano($('buscar').value.trim());for(const c of $('lista').querySelectorAll('.libro'))c.hidden=!llano(c.querySelector('h2').textContent).includes(q);for(const g of $('lista').querySelectorAll('.grupo'))g.hidden=!!q}
+function filtrar(){
+ const q=llano($('buscar').value.trim());let terminados=0,grupo=null;
+ for(const c of $('lista').children){
+  if(c.classList.contains('grupo')){grupo=c;continue}
+  c.hidden=!llano(c.querySelector('h2').textContent).includes(q)||(filtroGenero!==null&&c.dataset.genero!==filtroGenero)||(filtroIdioma!==null&&!c.dataset.idioma.split(' ').includes(filtroIdioma));
+  if(grupo&&!c.hidden)terminados++;
+ }
+ if(grupo){grupo.hidden=!terminados;grupo.textContent=`Terminados (${terminados})`}
+}
+// Idioma: cada frase se asigna al idioma del que tenga más palabras comunes y se suman sus palabras.
+const IDIOMAS={es:'Español',en:'Inglés',fr:'Francés',de:'Alemán',it:'Italiano',pt:'Portugués'};
+const COMUNES=Object.entries({
+ es:'de la que el en y los las del un una por con para es no se su al lo como más pero sus ya porque muy también',
+ en:'the of and to in a is that it was for on with as his be at by this had not are but from or have an they which you he she',
+ fr:'le la les de des et est un une dans que qui pour pas ne sur avec ce il elle au aux plus mais vous nous je être du',
+ de:'der die das und ist nicht ein eine zu den mit von sich des auf für im dem auch es an als nach ich er sie wir aber oder',
+ it:'il di che e la per un una in è non con del della gli le si sono come più anche nel alla questo ma',
+ pt:'de que o a e do da em um uma para com não os no na por mais as dos como mas ao você ele isso foi'
+}).map(([k,v])=>[k,new Set(v.split(' '))]);
+// Otro idioma solo cuenta aparte si reúne al menos esta parte de las palabras reconocidas.
+const PARTE_MINIMA=.25;
+function detectarIdioma(frases){
+ const cuenta={};let total=0;
+ for(const f of frases){
+  const palabras=f.normalize('NFC').toLowerCase().match(/\p{L}+/gu)||[];
+  let mejor='',a=0,b=0;
+  for(const [k,comunes] of COMUNES){let n=0;for(const p of palabras)if(comunes.has(p))n++;if(n>a){b=a;a=n;mejor=k}else if(n>b)b=n}
+  if(a>b){cuenta[mejor]=(cuenta[mejor]||0)+palabras.length;total+=palabras.length}
+ }
+ const orden=Object.keys(cuenta).sort((a,b)=>cuenta[b]-cuenta[a]);
+ return orden.filter((k,n)=>!n||cuenta[k]>=total*PARTE_MINIMA);
+}
+// Los libros añadidos antes de esta función se analizan una sola vez, si su texto está en este dispositivo.
+async function completarIdiomas(metas){
+ for(const m of metas){
+  if(m.idioma||m.nube)continue;
+  const l=await db('readonly',s=>s.get('libro:'+m.nombre));if(!l?.frases)continue;
+  m.idioma=detectarIdioma(l.frases);
+  await db('readwrite',s=>s.put(m,'meta:'+m.nombre));
+ }
+}
+let filtroIdioma=null;
+function pintarIdiomas(metas){
+ const claves=Object.keys(IDIOMAS).filter(k=>metas.some(m=>m.idioma?.includes(k)));
+ if(claves.length<2||!claves.includes(filtroIdioma))filtroIdioma=null;
+ $('idiomas').hidden=claves.length<2;
+ $('idiomas').replaceChildren(...[[null,'Todos los idiomas',metas.length],...claves.map(k=>[k,IDIOMAS[k],metas.filter(m=>m.idioma?.includes(k)).length])]
+  .map(([v,t,n])=>chip(`${t} (${n})`,v===filtroIdioma,()=>{filtroIdioma=v;pintarIdiomas(metas);filtrar()})));
+}
+// Género: uno por libro. Lleva su propia fecha para sincronizarse sin tocar el avance de lectura.
+const generoDe=nombre=>{try{return JSON.parse(localStorage.getItem('gen:'+nombre)).g||''}catch(e){return ''}};
+const SUGERIDOS=['Novela','Ensayo','Filosofía','Historia','Ciencia','Biografía','Desarrollo personal','Poesía'];
+let filtroGenero=null,usados=[],libroGenero=null; // filtroGenero: null = todos, '' = sin género
+const chip=(texto,activo,onclick)=>{const b=Object.assign(document.createElement('button'),{type:'button',textContent:texto,onclick});b.setAttribute('aria-pressed',activo);return b};
+function pintarGeneros(metas){
+ const de=metas.map(m=>generoDe(m.nombre));
+ usados=[...new Set(de.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ const opciones=[[null,'Todos',de.length],...usados.map(g=>[g,g,de.filter(x=>x===g).length])];
+ if(de.includes(''))opciones.push(['','Sin género',de.filter(x=>!x).length]);
+ if(!usados.length||!opciones.some(o=>o[0]===filtroGenero))filtroGenero=null;
+ $('generos').hidden=!usados.length;
+ $('generos').replaceChildren(...opciones.map(([v,t,n])=>chip(`${t} (${n})`,v===filtroGenero,()=>{filtroGenero=v;pintarGeneros(metas);filtrar()})));
+}
+function elegirGenero(nombre){
+ libroGenero=nombre;const actual=generoDe(nombre),nuevos=SUGERIDOS.filter(s=>!usados.some(u=>llano(u)===llano(s)));
+ $('genLibro').textContent=sinExtension(nombre);$('genNuevo').value='';$('genQuitar').hidden=!actual;
+ $('genOpciones').replaceChildren(...[...usados,...nuevos].map(g=>chip(g,g===actual,()=>{$('genero').close();ponerGenero(nombre,g)})));
+ $('genero').returnValue='';$('genero').showModal();
+}
+function ponerGenero(nombre,texto){
+ let g=texto.trim().replace(/\s+/g,' ');
+ // "filosofia" y "Filosofía" son el mismo género.
+ g=usados.find(u=>llano(u)===llano(g))||SUGERIDOS.find(s=>llano(s)===llano(g))||g&&g[0].toUpperCase()+g.slice(1);
+ if(g===generoDe(nombre))return;
+ poner('gen:'+nombre,JSON.stringify({g,f:Date.now()}));window.programarSync?.();biblioteca();
+}
+$('genero').onclose=()=>{
+ const v=$('genero').returnValue;
+ if(v==='quitar')ponerGenero(libroGenero,'');
+ else if(v==='guardar'&&$('genNuevo').value.trim())ponerGenero(libroGenero,$('genNuevo').value);
+};
+// Intro en la caja guarda, en vez de activar el primer botón del formulario (cerrar).
+$('genNuevo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('genero').close('guardar')}};
 async function abrirGuardado(nombre){
  try{
   $('estado').textContent='Abriendo…';
@@ -640,7 +742,7 @@ async function quitar(nombre){
  if(!confirm(`¿Quitar "${nombre}" de la biblioteca? Se borran también tu avance${ideasDe(nombre).length?` y sus ${ideasDe(nombre).length} ideas guardadas`:''}${enNube?' en todos tus dispositivos':''}.`))return;
  avisoBiblio='';
  await db('readwrite',s=>s.delete('libro:'+nombre));await db('readwrite',s=>s.delete('meta:'+nombre));
- try{for(const k of ['pos:','off:','pct:','ini:','caps:','marc:','fin:','t:'])localStorage.removeItem(k+nombre)}catch(e){}
+ try{for(const k of ['pos:','off:','pct:','ini:','caps:','marc:','fin:','gen:','t:'])localStorage.removeItem(k+nombre)}catch(e){}
  if(enNube){poner('borrados',JSON.stringify({...leerBorrados(),[nombre]:Date.now()}));window.programarSync?.(0)}
  biblioteca();
 }
