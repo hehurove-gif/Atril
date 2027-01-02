@@ -22,6 +22,8 @@ def correr():
         revisa('inglés', tarjetas['ingles'].endswith('· Inglés'), tarjetas)
         revisa('parte grande de dos idiomas muestra ambos', tarjetas['mezcla'].endswith('· Español y Alemán'), tarjetas)
         revisa('sin palabras reconocidas no inventa', not any(x in tarjetas['números'] for x in ('Español', 'Inglés')), tarjetas)
+        marcas = a.locator('.idi1, .idi2').evaluate_all('l=>l.map(e=>[e.textContent,e.className])')
+        revisa('se resalta el que tiene más palabras', marcas == [['Español', 'idi1'], ['Alemán', 'idi2']], marcas)
         a.locator('#idiomas button', has_text='Alemán').click()
         revisa('filtra por idioma', a.locator('.libro:visible h2').all_inner_texts() == ['mezcla'])
         a.locator('#idiomas button', has_text='Español').click()

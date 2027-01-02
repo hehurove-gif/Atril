@@ -122,6 +122,10 @@ dialog .fila{margin-top:.8rem;justify-content:flex-end}
 .campo select{display:block;width:100%;color:var(--fg)}
 #buscar{box-sizing:border-box;width:100%;margin-top:.8rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--dim);border-radius:2rem;padding:.55rem 1rem}
 .libro{cursor:pointer}
+/* Libro en dos idiomas: relleno el que tiene más palabras, solo contorno el otro. */
+.idi1,.idi2{display:inline-block;border:1px solid var(--ac);border-radius:2rem;padding:0 .45rem}
+.idi1{background:var(--ac);color:var(--acfg);font-weight:700}
+.idi2{color:var(--fg);border-style:dashed}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem}
 .chips button{border-radius:2rem;padding:.35rem .8rem;min-height:2.5rem;font-size:.85rem;overflow-wrap:anywhere;cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
@@ -622,7 +626,8 @@ async function biblioteca(){
   if(fin){const t=el('span',{className:'insignia'});t.append(dibujo('M5 12l5 5 9-10'),'Terminado');dato.append(t)}
   else dato.textContent=`${Math.round(pct*100)} % leído · faltan ${minutos(m.largo*(1-pct))}`;
   const g=generoDe(m.nombre);caja.dataset.genero=g;if(g)dato.append(` · ${g}`);
-  caja.dataset.idioma=(m.idioma||[]).join(' ');if(m.idioma?.length)dato.append(` · ${nombreIdioma(m)}`);
+  caja.dataset.idioma=(m.idioma||[]).join(' ');const idi=m.idioma||[];
+  if(idi.length)dato.append(' · ',...idi.flatMap((k,n)=>{const t=idi.length>1?el('span',{className:n?'idi2':'idi1',textContent:IDIOMAS[k]}):IDIOMAS[k];return n?[' y ',t]:[t]}));
   const avance=el('progress',{max:1,value:fin?1:pct});avance.setAttribute('aria-label','Avance');
   caja.onclick=e=>{if(!e.target.closest('button'))abrirGuardado(m.nombre)};
   info.append(el('h2',{textContent:m.nombre.replace(/\.(pdf|epub|docx|txt|md|html?)$/i,'')}),dato,avance,
@@ -670,7 +675,6 @@ function detectarIdioma(frases){
  const orden=Object.keys(cuenta).sort((a,b)=>cuenta[b]-cuenta[a]);
  return orden.filter((k,n)=>!n||cuenta[k]>=total*PARTE_MINIMA);
 }
-const nombreIdioma=m=>(m.idioma||[]).map(k=>IDIOMAS[k]).join(' y ');
 // Los libros añadidos antes de esta función se analizan una sola vez, si su texto está en este dispositivo.
 async function completarIdiomas(metas){
  for(const m of metas){
