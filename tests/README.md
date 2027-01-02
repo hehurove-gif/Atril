@@ -6,6 +6,7 @@ npm install
 pip install playwright reportlab && playwright install chromium
 python3 funcion.py      # formatos, archivos rotos, controles y ajustes
 python3 sincronia.py    # dos dispositivos contra un Worker local
+python3 generos.py      # género por libro: filtro y sincronización
 python3 diseno.py       # tamaños de pantalla, claro y oscuro (opcional: carpeta para capturas)
 python3 zoom.py         # pellizco con dos dedos en PDF y texto
 python3 fondo.py        # controles de notificación
